@@ -99,6 +99,7 @@ func median(v []float64) float64 {
 func main() {
 	exe := flag.String("exe", "", "path to the app binary")
 	runs := flag.Int("runs", 7, "number of launches")
+	organism := flag.Bool("organism", false, "also let the page switch to the Organism view once (RS_BENCH=1) and report rs-switch-start / rs-organism-ready")
 	waitFor := flag.String("marks", "rs-shell-ready", "comma-separated marks to wait for (in order)")
 	flag.Parse()
 	if *exe == "" {
@@ -116,7 +117,10 @@ func main() {
 		}
 		spawn := time.Now()
 		cmd := exec.Command(*exe)
-		cmd.Env = append(os.Environ(), "RS_BACKGROUND=1", "RS_METRICS=1", "RS_BENCH=1")
+		cmd.Env = append(os.Environ(), "RS_BACKGROUND=1", "RS_METRICS=1")
+		if *organism {
+			cmd.Env = append(cmd.Env, "RS_BENCH=1")
+		}
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		stdout, _ := cmd.StdoutPipe()
 		if err := cmd.Start(); err != nil {

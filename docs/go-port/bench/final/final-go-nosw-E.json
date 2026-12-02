@@ -1,0 +1,99 @@
+{
+  "firstRunMs": {
+    "rs-overview-ready": 983,
+    "rs-shell-ready": 686
+  },
+  "median": {
+    "processes": 4,
+    "rs-overview-ready_ms": 754,
+    "rs-overview-ready_rssMb": 248.3125,
+    "rs-shell-ready_ms": 577,
+    "rs-shell-ready_rssMb": 246.78125
+  },
+  "runs": [
+    {
+      "run": 1,
+      "marksMs": {
+        "rs-overview-ready": 983,
+        "rs-shell-ready": 686
+      },
+      "rssMb": {
+        "rs-overview-ready": 248.796875,
+        "rs-shell-ready": 247.734375
+      },
+      "processes": 4
+    },
+    {
+      "run": 2,
+      "marksMs": {
+        "rs-overview-ready": 783,
+        "rs-shell-ready": 606
+      },
+      "rssMb": {
+        "rs-overview-ready": 242.859375,
+        "rs-shell-ready": 243.53125
+      },
+      "processes": 4
+    },
+    {
+      "run": 3,
+      "marksMs": {
+        "rs-overview-ready": 754,
+        "rs-shell-ready": 575
+      },
+      "rssMb": {
+        "rs-overview-ready": 248.40625,
+        "rs-shell-ready": 246.84375
+      },
+      "processes": 4
+    },
+    {
+      "run": 4,
+      "marksMs": {
+        "rs-overview-ready": 752,
+        "rs-shell-ready": 577
+      },
+      "rssMb": {
+        "rs-overview-ready": 248.625,
+        "rs-shell-ready": 247.15625
+      },
+      "processes": 4
+    },
+    {
+      "run": 5,
+      "marksMs": {
+        "rs-overview-ready": 708,
+        "rs-shell-ready": 539
+      },
+      "rssMb": {
+        "rs-overview-ready": 248.3125,
+        "rs-shell-ready": 246.78125
+      },
+      "processes": 4
+    },
+    {
+      "run": 6,
+      "marksMs": {
+        "rs-overview-ready": 709,
+        "rs-shell-ready": 537
+      },
+      "rssMb": {
+        "rs-overview-ready": 246.328125,
+        "rs-shell-ready": 246.78125
+      },
+      "processes": 4
+    },
+    {
+      "run": 7,
+      "marksMs": {
+        "rs-overview-ready": 767,
+        "rs-shell-ready": 582
+      },
+      "rssMb": {
+        "rs-overview-ready": 245.6875,
+        "rs-shell-ready": 244.03125
+      },
+      "processes": 4
+    }
+  ]
+}

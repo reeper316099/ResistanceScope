@@ -35,6 +35,9 @@ type AppInfo struct {
 	Runtime   string `json:"runtime"`
 	GoVersion string `json:"goVersion"`
 	Platform  string `json:"platform"`
+	// Bench is true only when the app was started with RS_METRICS=1 and RS_BENCH=1 (the benchmark harness does this);
+	// the page then switches to the Organism view by itself and reports how long that took.
+	Bench bool `json:"bench"`
 }
 
 // SaveFileRequest is a CSV (Text) or a PNG (DataBase64) plus a suggested file name.
@@ -101,7 +104,7 @@ func NewApi(store *core.Store, dialogs Dialogs, version string, metrics bool) (*
 		metrics: metrics,
 		start:   time.Now(),
 		info: AppInfo{Name: "ResistanceScope", Version: version, Runtime: "Go + system web view",
-			GoVersion: runtime.Version(), Platform: runtime.GOOS},
+			GoVersion: runtime.Version(), Platform: runtime.GOOS, Bench: metrics && os.Getenv("RS_BENCH") == "1"},
 	}, nil
 }
 

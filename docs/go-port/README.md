@@ -25,4 +25,4 @@ Goal: replace Electron + Node with Go, in phases, with a report per phase compar
 | 4 | Organism view, SVG charts, world map in Go | [phase-4.md](phase-4.md) |
 | 5 | Gene and Drug-class views (all five views ported) | [phase-5.md](phase-5.md) |
 | 6 | Packaging, CI, release workflows, installers | [phase-6.md](phase-6.md) |
-| 7 | Final back-to-back comparison, decision on the old code | pending |
+| 7 | Final back-to-back comparison | [final-comparison.md](final-comparison.md) |

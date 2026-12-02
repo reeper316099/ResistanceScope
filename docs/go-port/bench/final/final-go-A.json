@@ -1,0 +1,133 @@
+{
+  "firstRunMs": {
+    "rs-organism-ready": 3296,
+    "rs-overview-ready": 2595,
+    "rs-shell-ready": 2220,
+    "rs-switch-start": 2997
+  },
+  "median": {
+    "processes": 4,
+    "rs-organism-ready_ms": 1353,
+    "rs-organism-ready_rssMb": 352.890625,
+    "rs-overview-ready_ms": 722,
+    "rs-overview-ready_rssMb": 358.3125,
+    "rs-shell-ready_ms": 553,
+    "rs-shell-ready_rssMb": 358.515625,
+    "rs-switch-start_ms": 1124,
+    "rs-switch-start_rssMb": 353.5
+  },
+  "runs": [
+    {
+      "run": 1,
+      "marksMs": {
+        "rs-organism-ready": 3296,
+        "rs-overview-ready": 2595,
+        "rs-shell-ready": 2220,
+        "rs-switch-start": 2997
+      },
+      "rssMb": {
+        "rs-organism-ready": 344.734375,
+        "rs-overview-ready": 347.4375,
+        "rs-shell-ready": 354.375,
+        "rs-switch-start": 345.046875
+      },
+      "processes": 4
+    },
+    {
+      "run": 2,
+      "marksMs": {
+        "rs-organism-ready": 1357,
+        "rs-overview-ready": 722,
+        "rs-shell-ready": 550,
+        "rs-switch-start": 1123
+      },
+      "rssMb": {
+        "rs-organism-ready": 341.828125,
+        "rs-overview-ready": 343.71875,
+        "rs-shell-ready": 350.234375,
+        "rs-switch-start": 342.375
+      },
+      "processes": 4
+    },
+    {
+      "run": 3,
+      "marksMs": {
+        "rs-organism-ready": 1322,
+        "rs-overview-ready": 713,
+        "rs-shell-ready": 541,
+        "rs-switch-start": 1115
+      },
+      "rssMb": {
+        "rs-organism-ready": 347.515625,
+        "rs-overview-ready": 352.421875,
+        "rs-shell-ready": 350.234375,
+        "rs-switch-start": 348.046875
+      },
+      "processes": 4
+    },
+    {
+      "run": 4,
+      "marksMs": {
+        "rs-organism-ready": 1468,
+        "rs-overview-ready": 861,
+        "rs-shell-ready": 644,
+        "rs-switch-start": 1261
+      },
+      "rssMb": {
+        "rs-organism-ready": 350,
+        "rs-overview-ready": 354.6875,
+        "rs-shell-ready": 358.515625,
+        "rs-switch-start": 350.46875
+      },
+      "processes": 4
+    },
+    {
+      "run": 5,
+      "marksMs": {
+        "rs-organism-ready": 1329,
+        "rs-overview-ready": 722,
+        "rs-shell-ready": 553,
+        "rs-switch-start": 1124
+      },
+      "rssMb": {
+        "rs-organism-ready": 362.015625,
+        "rs-overview-ready": 366.8125,
+        "rs-shell-ready": 365.40625,
+        "rs-switch-start": 362.625
+      },
+      "processes": 4
+    },
+    {
+      "run": 6,
+      "marksMs": {
+        "rs-organism-ready": 1320,
+        "rs-overview-ready": 715,
+        "rs-shell-ready": 545,
+        "rs-switch-start": 1117
+      },
+      "rssMb": {
+        "rs-organism-ready": 352.890625,
+        "rs-overview-ready": 358.3125,
+        "rs-shell-ready": 356.15625,
+        "rs-switch-start": 353.5
+      },
+      "processes": 4
+    },
+    {
+      "run": 7,
+      "marksMs": {
+        "rs-organism-ready": 1353,
+        "rs-overview-ready": 750,
+        "rs-shell-ready": 556,
+        "rs-switch-start": 1152
+      },
+      "rssMb": {
+        "rs-organism-ready": 353.15625,
+        "rs-overview-ready": 359.640625,
+        "rs-shell-ready": 360.65625,
+        "rs-switch-start": 354.09375
+      },
+      "processes": 4
+    }
+  ]
+}

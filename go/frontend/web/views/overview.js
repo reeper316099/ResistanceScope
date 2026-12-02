@@ -8,6 +8,8 @@ import { isShown } from "../format.js";
 import { createPanel, renderState } from "../panel.js";
 import { createTable } from "../table.js";
 
+let benchSwitched = false;
+
 export function createOverviewView(ctx) {
   const t = ctx.thresholds;
   const root = h("div", { class: "view" });
@@ -51,7 +53,9 @@ export function createOverviewView(ctx) {
       csvButton(ctx, () => api.exportOverviewCsv(ctx.scope(), colSort, rowSort, limitParam()))]);
     if (model.failures.length > 0)
       heatPanel.body.append(h("p", { class: "filter-note", role: "alert" }, `${model.failures.length} organism file(s) could not be loaded: ${model.failures.join(" ")}`));
-    if (m.organisms.length > 0) { performance.mark("rs-overview-ready"); api.mark("rs-overview-ready"); }
+    if (m.organisms.length > 0) { performance.mark("rs-overview-ready"); api.mark("rs-overview-ready");
+      // Benchmark runs only (RS_BENCH=1): switch to the Organism view once and report how long it took.
+      if (ctx.bench && !benchSwitched) { benchSwitched = true; setTimeout(() => { performance.mark("rs-switch-start"); api.mark("rs-switch-start"); ctx.navigate({ view: "organism", taxonId: null }); }, 400); } }
     if (!compareStarted) { compareStarted = true; void drawCompare(); }
   }
 

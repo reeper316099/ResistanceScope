@@ -1,0 +1,76 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "shellMs": 1121.699951171875,
+      "overviewMs": 1486.10009765625,
+      "organismSwitchMs": 66.90000009536743,
+      "rssOverviewMb": 541.375,
+      "rssOrganismMb": 537.25,
+      "processes": 4
+    },
+    {
+      "run": 2,
+      "shellMs": 578.5,
+      "overviewMs": 885.800048828125,
+      "organismSwitchMs": 61.40000009536743,
+      "rssOverviewMb": 562.0625,
+      "rssOrganismMb": 562.5,
+      "processes": 4
+    },
+    {
+      "run": 3,
+      "shellMs": 556.10009765625,
+      "overviewMs": 849,
+      "organismSwitchMs": 60.200000047683716,
+      "rssOverviewMb": 562.546875,
+      "rssOrganismMb": 482.359375,
+      "processes": 4
+    },
+    {
+      "run": 4,
+      "shellMs": 513.5,
+      "overviewMs": 800.400146484375,
+      "organismSwitchMs": 56.5,
+      "rssOverviewMb": 563.359375,
+      "rssOrganismMb": 526.53125,
+      "processes": 4
+    },
+    {
+      "run": 5,
+      "shellMs": 531.099853515625,
+      "overviewMs": 823.39990234375,
+      "organismSwitchMs": 63.59999990463257,
+      "rssOverviewMb": 474.015625,
+      "rssOrganismMb": 482.15625,
+      "processes": 4
+    },
+    {
+      "run": 6,
+      "shellMs": 604.400146484375,
+      "overviewMs": 924.300048828125,
+      "organismSwitchMs": 67.09999990463257,
+      "rssOverviewMb": 562.59375,
+      "rssOrganismMb": 589.46875,
+      "processes": 4
+    },
+    {
+      "run": 7,
+      "shellMs": 540.800048828125,
+      "overviewMs": 834.300048828125,
+      "organismSwitchMs": 61.200000047683716,
+      "rssOverviewMb": 562.640625,
+      "rssOrganismMb": 428.25,
+      "processes": 4
+    }
+  ],
+  "firstRunOverviewMs": 1486.10009765625,
+  "median": {
+    "shellMs": 556.10009765625,
+    "overviewMs": 849,
+    "organismSwitchMs": 61.40000009536743,
+    "rssOverviewMb": 562.59375,
+    "rssOrganismMb": 526.53125,
+    "processes": 4
+  }
+}

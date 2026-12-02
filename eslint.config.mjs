@@ -8,6 +8,8 @@ export default tseslint.config(
       "dist/**",
       "node_modules/**",
       "pipeline/**",
+      "go/**", // the Go edition has its own tooling (gofmt, go vet)
+      "docs/go-port/**",
       "data/**",
       "test-results/**",
       "playwright-report/**",

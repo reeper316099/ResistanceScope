@@ -105,7 +105,7 @@ export function createOrganismView(ctx, requestedId) {
         { id: "classes", header: "Drug classes", sortValue: (r) => r.classes.join(","), cell: (r) => (r.classes.length === 0 ? "not available" : r.classes.length > 3 ? `${r.classes.slice(0, 3).join(", ")} +${r.classes.length - 3}` : r.classes.join(", ")) },
         { id: "k", header: "Isolates with gene", numeric: true, sortValue: (r) => r.estimate.k, cell: (r) => `${formatCount(r.estimate.k)} of ${formatCount(r.estimate.n)}` },
         { id: "prev", header: "Prevalence (95% CI)", title: "Share of sequenced isolates carrying the gene, with a 95% Wilson confidence interval", sortValue: (r) => (isShown(r.estimate) ? r.estimate.p : -1), cell: (r) => estimateCell(r.estimate, t.lowConfidenceN) },
-        { id: "spark", header: "Over time", title: "Each sparkline has its own scale; gaps = years with too few isolates", sortValue: () => 0, cell: (r) => createSparkline(r.spark, `${r.symbol} over time`) },
+        { id: "spark", header: "Over time", title: "Each sparkline has its own scale; gaps = years with too few isolates", sortValue: () => 0, cell: (r) => createSparkline(r.spark, view.sparkYears, `${r.symbol} over time`) },
       ],
     });
     table.setSelected(selection.value.geneId);

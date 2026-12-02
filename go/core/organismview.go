@@ -4,6 +4,7 @@ package core
 
 import (
 	"fmt"
+	"math"
 	"sort"
 )
 
@@ -72,21 +73,23 @@ type ClassBar struct {
 	Estimate Estimate `json:"estimate"`
 }
 
-// SparkPoint is a tiny version of a trend point.
-type SparkPoint struct {
-	Year     int      `json:"year"`
-	Estimate Estimate `json:"estimate"`
+// Sparkline is a gene's trend in compact form (the page draws a tiny line from it): P holds the share per year
+// (rounded to 4 decimals, -1 where the year has too few isolates) and Flags one letter per year:
+// "o" ok, "l" low confidence, "h" hidden. The years are shared by every row (OrganismView.SparkYears).
+type Sparkline struct {
+	P     []float64 `json:"p"`
+	Flags string    `json:"flags"`
 }
 
 // GeneTableRow is one row of the gene table.
 type GeneTableRow struct {
-	GeneID    string       `json:"geneId"`
-	Symbol    string       `json:"symbol"`
-	Family    string       `json:"family"`
-	TypeLabel string       `json:"typeLabel"`
-	Classes   []string     `json:"classes"`
-	Estimate  Estimate     `json:"estimate"`
-	Spark     []SparkPoint `json:"spark"` // always all isolates (the data cannot split years by source)
+	GeneID    string    `json:"geneId"`
+	Symbol    string    `json:"symbol"`
+	Family    string    `json:"family"`
+	TypeLabel string    `json:"typeLabel"`
+	Classes   []string  `json:"classes"`
+	Estimate  Estimate  `json:"estimate"`
+	Spark     Sparkline `json:"spark"` // always all isolates (the data cannot split years by source)
 }
 
 // OrganismView is everything the Organism page needs except the trend chart and the map.
@@ -100,6 +103,7 @@ type OrganismView struct {
 	ClassesState    string         `json:"classesState"` // ready | empty | insufficient
 	ClassesText     string         `json:"classesText"`
 	ClassOptions    []Option       `json:"classOptions"`
+	SparkYears      []int          `json:"sparkYears"`
 	Genes           []GeneTableRow `json:"genes"`
 	GenesText       string         `json:"genesText"`
 	DefaultTrendIDs []string       `json:"defaultTrendIds"`
@@ -173,14 +177,25 @@ func BuildOrganismView(ix *Index, s *Shard, t Thresholds, f OrganismFilter) Orga
 	v.Genes = []GeneTableRow{}
 	var sym []SymbolEstimate
 	for _, r := range rows {
-		spark := []SparkPoint{}
+		spark := Sparkline{P: []float64{}}
 		if pts, ok := GeneTrend(s, r.Gene.GeneID, t); ok {
 			for _, p := range pts {
-				spark = append(spark, SparkPoint{p.Year, p.Estimate})
+				switch {
+				case !p.Estimate.Shown():
+					spark.P, spark.Flags = append(spark.P, -1), spark.Flags+"h"
+				case p.Estimate.Flag == FlagLow:
+					spark.P, spark.Flags = append(spark.P, math.Round(p.Estimate.Pct()*1e4)/1e4), spark.Flags+"l"
+				default:
+					spark.P, spark.Flags = append(spark.P, math.Round(p.Estimate.Pct()*1e4)/1e4), spark.Flags+"o"
+				}
 			}
 		}
 		v.Genes = append(v.Genes, GeneTableRow{r.Gene.GeneID, r.Gene.Symbol, r.Gene.Family, GeneTypeLabel(r.Gene), TopLevelClassNames(ix, r.Gene), r.Estimate, spark})
 		sym = append(sym, SymbolEstimate{r.Gene.Symbol, r.Estimate})
+	}
+	v.SparkYears = []int{}
+	for _, y := range yearRange(s.ByYear) {
+		v.SparkYears = append(v.SparkYears, y)
 	}
 	n := s.IsolateCount
 	if f.Source != "" {

@@ -62,7 +62,7 @@ export async function startApp(root) {
       else if (result.reason !== "cancelled") toast(result.message, "error");
     };
     const ctx = {
-      manifest, thresholds: manifest.thresholds, scope: () => prefs.scope,
+      manifest, thresholds: manifest.thresholds, scope: () => prefs.scope, bench: info.bench === true,
       navigate: (route) => go(route, true),
       openExternal: (url) => { void api.openExternal(url).then((r) => { if (!r.ok) toast(`Could not open the link: ${r.message}`, "error"); }); },
       /** getExport() returns a promise of {fileBase, text} (the CSV is built by Go) or null. */

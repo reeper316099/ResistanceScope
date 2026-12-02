@@ -17,8 +17,12 @@ func TestBuildOrganismViewDefaults(t *testing.T) {
 	}
 	eq(t, ids, []string{"geneA", "geneD", "geneB"})
 	eq(t, v.DefaultTrendIDs, []string{"geneA", "geneD", "geneB"})
-	if len(v.Genes[0].Spark) != 3 || v.Genes[0].Spark[0].Year != 2019 {
-		t.Error("sparkline points")
+	// geneA per year: 2/10 (low), 18/40, 30/50 over the shared years 2019-2021.
+	eq(t, v.SparkYears, []int{2019, 2020, 2021})
+	eq(t, v.Genes[0].Spark, Sparkline{P: []float64{0.2, 0.45, 0.6}, Flags: "lo" + "o"})
+	// geneB has no isolates in 2019 (n=10 there, so the year is shown as 0 of 10, low) and 4/40, 6/50 after.
+	if len(v.Genes[2].Spark.P) != 3 || len(v.Genes[2].Spark.Flags) != 3 {
+		t.Errorf("%+v", v.Genes[2].Spark)
 	}
 	// Subclasses fold into their top-level class: geneD is Beta-lactam (not also Carbapenem).
 	eq(t, v.Genes[1].Classes, []string{"Beta-lactam"})
