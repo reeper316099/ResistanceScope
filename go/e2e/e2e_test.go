@@ -796,3 +796,14 @@ func TestUnknownGeneOrClassShowsAnErrorNotACrash(t *testing.T) {
 		t.Errorf("%q", msg)
 	}
 }
+
+// The same self-check the smoke test reads from the real app's log must pass in the browser too.
+func TestSelfCheckMarksAreReported(t *testing.T) {
+	e := start(t, realData(), "")
+	e.waitFor(t, `typeof window.__rsInline === "undefined"`)
+	var inline string
+	e.eval(t, `window.__rsInline === undefined ? "blocked" : "ran"`, &inline)
+	if inline != "blocked" {
+		t.Error("inline script ran")
+	}
+}
