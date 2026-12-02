@@ -36,6 +36,8 @@ jobs:
       - run: go vet ./...
       - name: Unit tests (core and shell, with the race detector; core includes the data contract test)
         run: go test -race -count=1 -cover ./core ./shell
+      - name: Let Chrome use its sandbox on Ubuntu 24.04 runners
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Headless Chrome UI tests (the real page against the real data; no window opens)
         run: go test -count=1 ./e2e
       - name: Third-party notices are up to date
