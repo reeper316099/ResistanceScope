@@ -1,0 +1,31 @@
+{
+ "dataVersion": "2026.01.01",
+ "builtAt": "2026-01-01T00:00:00Z",
+ "sources": [
+  {
+   "name": "fixture",
+   "url": "https://example.test",
+   "version": "1",
+   "accessedAt": "2026-01-01",
+   "license": "none",
+   "citation": "none"
+  }
+ ],
+ "counts": {
+  "organisms": 2,
+  "genes": 6,
+  "drugClasses": 5,
+  "isolates": 140
+ },
+ "thresholds": {
+  "minCellN": 5,
+  "lowConfidenceN": 30
+ },
+ "files": [
+  {
+   "path": "index.json",
+   "bytes": 1,
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+ ]
+}

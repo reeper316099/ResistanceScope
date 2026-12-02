@@ -1,0 +1,133 @@
+{
+ "taxonId": 1,
+ "name": "Fixture bacterium A",
+ "isolateCount": 100,
+ "byYear": {
+  "2019": 10,
+  "2020": 40,
+  "2021": 50
+ },
+ "byCountry": {
+  "USA": 60,
+  "GBR": 3,
+  "DEU": 20
+ },
+ "bySource": {
+  "clinical": 70,
+  "food": 20,
+  "animal": 10
+ },
+ "genes": [
+  {
+   "geneId": "geneA",
+   "isolatesWith": 50,
+   "byYear": {
+    "2019": 2,
+    "2020": 18,
+    "2021": 30
+   },
+   "byCountry": {
+    "USA": 30,
+    "GBR": 2,
+    "DEU": 10
+   },
+   "bySource": {
+    "clinical": 40,
+    "food": 10
+   }
+  },
+  {
+   "geneId": "geneB",
+   "isolatesWith": 10,
+   "byYear": {
+    "2020": 4,
+    "2021": 6
+   },
+   "byCountry": {
+    "USA": 10
+   },
+   "bySource": {
+    "clinical": 10
+   }
+  },
+  {
+   "geneId": "geneC",
+   "isolatesWith": 90,
+   "byYear": {
+    "2019": 9,
+    "2020": 36,
+    "2021": 45
+   },
+   "byCountry": {
+    "USA": 54,
+    "GBR": 3,
+    "DEU": 18
+   },
+   "bySource": {
+    "clinical": 63,
+    "food": 18,
+    "animal": 9
+   }
+  },
+  {
+   "geneId": "geneD",
+   "isolatesWith": 20,
+   "byYear": {
+    "2020": 8,
+    "2021": 12
+   },
+   "byCountry": {
+    "USA": 20
+   },
+   "bySource": {
+    "clinical": 20
+   }
+  }
+ ],
+ "drugClassIsolates": {
+  "BETA-LACTAM": 60,
+  "BETA-LACTAM/CARBAPENEM": 20,
+  "QUINOLONE": 10
+ },
+ "drugClassIsolatesAll": {
+  "BETA-LACTAM": 60,
+  "BETA-LACTAM/CARBAPENEM": 20,
+  "QUINOLONE": 10,
+  "EFFLUX": 90
+ },
+ "drugClassByYear": {
+  "BETA-LACTAM": {
+   "2019": 3,
+   "2020": 25,
+   "2021": 32
+  },
+  "BETA-LACTAM/CARBAPENEM": {
+   "2020": 8,
+   "2021": 12
+  },
+  "QUINOLONE": {
+   "2020": 4,
+   "2021": 6
+  }
+ },
+ "drugClassByYearAll": {
+  "BETA-LACTAM": {
+   "2019": 3,
+   "2020": 25,
+   "2021": 32
+  },
+  "BETA-LACTAM/CARBAPENEM": {
+   "2020": 8,
+   "2021": 12
+  },
+  "QUINOLONE": {
+   "2020": 4,
+   "2021": 6
+  },
+  "EFFLUX": {
+   "2019": 9,
+   "2020": 36,
+   "2021": 45
+  }
+ }
+}

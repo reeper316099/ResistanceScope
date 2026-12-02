@@ -1,0 +1,130 @@
+{
+ "organisms": [
+  {
+   "taxonId": 1,
+   "name": "Fixture bacterium A",
+   "commonName": "Bug A",
+   "isolateCount": 100,
+   "yearMin": 2019,
+   "yearMax": 2021
+  },
+  {
+   "taxonId": 2,
+   "name": "Fixture bacterium B",
+   "commonName": null,
+   "isolateCount": 40,
+   "yearMin": 2020,
+   "yearMax": 2021
+  }
+ ],
+ "genes": [
+  {
+   "geneId": "geneA",
+   "symbol": "geneA",
+   "aliases": [
+    "gene-a-old"
+   ],
+   "family": "famA",
+   "geneType": "gene",
+   "scope": "core",
+   "productName": null,
+   "drugClasses": [
+    "BETA-LACTAM"
+   ],
+   "refseqProtein": null
+  },
+  {
+   "geneId": "geneB",
+   "symbol": "geneB",
+   "aliases": [],
+   "family": "famA",
+   "geneType": "gene",
+   "scope": "core",
+   "productName": null,
+   "drugClasses": [
+    "QUINOLONE"
+   ],
+   "refseqProtein": null
+  },
+  {
+   "geneId": "geneC",
+   "symbol": "geneC",
+   "aliases": [],
+   "family": "famC",
+   "geneType": "gene",
+   "scope": "plus",
+   "productName": null,
+   "drugClasses": [
+    "EFFLUX"
+   ],
+   "refseqProtein": null
+  },
+  {
+   "geneId": "geneD",
+   "symbol": "geneD",
+   "aliases": [],
+   "family": "famD",
+   "geneType": "gene",
+   "scope": "core",
+   "productName": null,
+   "drugClasses": [
+    "BETA-LACTAM",
+    "BETA-LACTAM/CARBAPENEM"
+   ],
+   "refseqProtein": null
+  },
+  {
+   "geneId": "geneRare",
+   "symbol": "geneRare",
+   "aliases": [],
+   "family": "famR",
+   "geneType": "gene",
+   "scope": "core",
+   "productName": null,
+   "drugClasses": [
+    "TETRACYCLINE"
+   ],
+   "refseqProtein": null
+  },
+  {
+   "geneId": "blaTEST-15",
+   "symbol": "blaTEST-15",
+   "aliases": [],
+   "family": "blaTEST",
+   "geneType": "gene",
+   "scope": "core",
+   "productName": null,
+   "drugClasses": [
+    "BETA-LACTAM"
+   ],
+   "refseqProtein": null
+  }
+ ],
+ "drugClasses": [
+  {
+   "id": "BETA-LACTAM",
+   "name": "Beta-lactam",
+   "parentId": null
+  },
+  {
+   "id": "BETA-LACTAM/CARBAPENEM",
+   "name": "Carbapenem",
+   "parentId": "BETA-LACTAM"
+  },
+  {
+   "id": "QUINOLONE",
+   "name": "Quinolone",
+   "parentId": null
+  },
+  {
+   "id": "EFFLUX",
+   "name": "Efflux",
+   "parentId": null
+  },
+  {
+   "id": "TETRACYCLINE",
+   "name": "Tetracycline",
+   "parentId": null
+  }
+ ]
+}

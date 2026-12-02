@@ -1,0 +1,88 @@
+{
+ "taxonId": 2,
+ "name": "Fixture bacterium B",
+ "isolateCount": 40,
+ "byYear": {
+  "2020": 3,
+  "2021": 37
+ },
+ "byCountry": {
+  "USA": 40
+ },
+ "bySource": {
+  "clinical": 40
+ },
+ "genes": [
+  {
+   "geneId": "geneA",
+   "isolatesWith": 20,
+   "byYear": {
+    "2021": 20
+   },
+   "byCountry": {
+    "USA": 20
+   },
+   "bySource": {
+    "clinical": 20
+   }
+  },
+  {
+   "geneId": "geneB",
+   "isolatesWith": 30,
+   "byYear": {
+    "2021": 30
+   },
+   "byCountry": {
+    "USA": 30
+   },
+   "bySource": {
+    "clinical": 30
+   }
+  },
+  {
+   "geneId": "geneRare",
+   "isolatesWith": 8,
+   "byYear": {
+    "2021": 8
+   },
+   "byCountry": {
+    "USA": 8
+   },
+   "bySource": {
+    "clinical": 8
+   }
+  }
+ ],
+ "drugClassIsolates": {
+  "BETA-LACTAM": 20,
+  "QUINOLONE": 30,
+  "TETRACYCLINE": 8
+ },
+ "drugClassIsolatesAll": {
+  "BETA-LACTAM": 20,
+  "QUINOLONE": 30,
+  "TETRACYCLINE": 8
+ },
+ "drugClassByYear": {
+  "BETA-LACTAM": {
+   "2021": 20
+  },
+  "QUINOLONE": {
+   "2021": 30
+  },
+  "TETRACYCLINE": {
+   "2021": 8
+  }
+ },
+ "drugClassByYearAll": {
+  "BETA-LACTAM": {
+   "2021": 20
+  },
+  "QUINOLONE": {
+   "2021": 30
+  },
+  "TETRACYCLINE": {
+   "2021": 8
+  }
+ }
+}

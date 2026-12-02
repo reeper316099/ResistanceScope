@@ -1,0 +1,31 @@
+
+ RUN  v5.1.0 /private/tmp/claude-501/-Users-benjaminluck-Desktop-Coding-Stuff-Personal-Code-Medicine-ResistanceScope/8ea41ebb-144d-4214-b9c9-ed4c9795a6ac/scratchpad/jscore
+
+stdout | tests/unit/zz_bench.test.ts > bench
+JSBENCH {"loadAllMs":291.3394579999999,"firstLoadMs":504.203708,"matrixMs":0.04304099999990285,"searchMs":61.91679199999999,"heapMb":212.703125}
+
+ ❯ tests/unit/zz_bench.test.ts (1 test | 1 failed) 10514ms
+   × bench 10513ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/zz_bench.test.ts > bench
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/zz_bench.test.ts:10:1
+      8| const dir = join(__dirname, "../../data");
+      9| const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floo…
+     10| it("bench", () => {
+       | ^
+     11|   const loads: number[] = [];
+     12|   let index: any, shards: any[] = [], manifest: any;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  11:44:15
+   Duration  10.78s (tests 99%, import 1%, transform 1%)
+
+exit=1

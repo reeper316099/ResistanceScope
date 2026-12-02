@@ -19,4 +19,5 @@ Goal: replace Electron + Node with Go, in phases, with a report per phase compar
 | Phase | What | Report |
 |---|---|---|
 | 0 | Baseline + Wails skeleton | [phase-0.md](phase-0.md) |
-| 1+ | Go core, shell/security, views, features, tests, packaging, final comparison | pending |
+| 1 | Go core library (validation, stats, queries, search, CSV, store) | [phase-1.md](phase-1.md) |
+| 2+ | Shell/security, views, features, tests, packaging, final comparison | pending |
