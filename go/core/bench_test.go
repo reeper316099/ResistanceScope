@@ -50,3 +50,30 @@ func BenchmarkSearch(b *testing.B) {
 		Search(entries, "ctx-m-15", 20, nil)
 	}
 }
+
+// BenchmarkOrganismView: everything the Organism page asks Go for (view, trend, map) for the largest organism.
+func BenchmarkOrganismView(b *testing.B) {
+	s, ix, th := benchStore(b)
+	all, _ := s.AllOrganisms()
+	big := all.Shards[0]
+	for _, sh := range all.Shards {
+		if sh.IsolateCount > big.IsolateCount {
+			big = sh
+		}
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v := BuildOrganismView(ix, big, th, OrganismFilter{Scope: ScopeCore})
+		BuildTrend(ix, big, th, v.DefaultTrendIDs)
+		BuildMap(ix, big, th, ScopeCore, "count", "")
+	}
+}
+
+// BenchmarkWorldMap: decode and project the world map (done once per run of the app).
+func BenchmarkWorldMap(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		if _, err := buildWorld(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -105,7 +106,7 @@ func NewApi(store *core.Store, dialogs Dialogs, version string, metrics bool) (*
 
 // Methods is the allowlist of callable API methods. A test checks it equals the set of exported methods,
 // so adding a method means consciously listing it here.
-var Methods = []string{"AppInfo", "Manifest", "Index", "Search", "Overview", "ExportOverviewCSV", "Compare", "ExportCompareCSV", "About", "SaveFile", "OpenExternal", "Mark"}
+var Methods = []string{"AppInfo", "Manifest", "Index", "Search", "Overview", "ExportOverviewCSV", "Compare", "ExportCompareCSV", "About", "OrganismList", "OrganismView", "ExportGenesCSV", "OrganismTrend", "OrganismMap", "WorldMap", "SaveFile", "OpenExternal", "Mark"}
 
 // AppInfo returns the app name, version and platform.
 func (a *Api) AppInfo() AppInfo { return a.info }
@@ -238,6 +239,92 @@ func fileSafe(s string) string {
 	}
 	return s
 }
+
+// organism loads what every Organism call needs and validates the filter choices.
+func (a *Api) organism(taxonID int, scope, source, classID, text string) (*core.Index, *core.Shard, core.Thresholds, core.CsvMeta, core.OrganismFilter, error) {
+	var f core.OrganismFilter
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, nil, core.Thresholds{}, core.CsvMeta{}, f, err
+	}
+	if source != "" && !slices.Contains(core.IsolationSources, source) {
+		return nil, nil, core.Thresholds{}, core.CsvMeta{}, f, fmt.Errorf("unknown isolation source %q", source)
+	}
+	if len(text) > 200 || len(classID) > 200 {
+		return nil, nil, core.Thresholds{}, core.CsvMeta{}, f, errors.New("filter text is too long")
+	}
+	meta, th, err := a.meta()
+	if err != nil {
+		return nil, nil, th, meta, f, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, nil, th, meta, f, err
+	}
+	sh, err := a.store.Organism(taxonID)
+	if err != nil {
+		return nil, nil, th, meta, f, err
+	}
+	return ix, sh, th, meta, core.OrganismFilter{Scope: sc, Source: source, DrugClassID: classID, Text: text}, nil
+}
+
+// OrganismList lists organisms (largest first) for the picker.
+func (a *Api) OrganismList() ([]core.OrganismChoice, error) {
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, err
+	}
+	return core.OrganismChoices(ix), nil
+}
+
+// OrganismView returns the header, sources, drug classes and gene table for one organism.
+// source and classID may be empty (no filter).
+func (a *Api) OrganismView(taxonID int, scope, source, classID, text string) (*core.OrganismView, error) {
+	ix, sh, th, _, f, err := a.organism(taxonID, scope, source, classID, text)
+	if err != nil {
+		return nil, err
+	}
+	v := core.BuildOrganismView(ix, sh, th, f)
+	return &v, nil
+}
+
+// ExportGenesCSV returns the gene table (with the current filters) as CSV text.
+func (a *Api) ExportGenesCSV(taxonID int, scope, source, classID, text string) (*CsvExport, error) {
+	ix, sh, th, meta, f, err := a.organism(taxonID, scope, source, classID, text)
+	if err != nil {
+		return nil, err
+	}
+	return &CsvExport{"genes-" + fileSafe(sh.Name), core.GenesCSV(core.BuildOrganismView(ix, sh, th, f), f, meta)}, nil
+}
+
+// OrganismTrend returns the per-year lines (up to five genes) and their sentences.
+func (a *Api) OrganismTrend(taxonID int, geneIDs []string) (*core.TrendModel, error) {
+	if len(geneIDs) > 10 {
+		return nil, errors.New("too many genes")
+	}
+	ix, sh, th, _, _, err := a.organism(taxonID, "core", "", "", "")
+	if err != nil {
+		return nil, err
+	}
+	m := core.BuildTrend(ix, sh, th, geneIDs)
+	return &m, nil
+}
+
+// OrganismMap returns the Geography panel's data; mode is "count" or "prevalence".
+func (a *Api) OrganismMap(taxonID int, scope, mode, geneID string) (*core.MapModel, error) {
+	if mode != "count" && mode != "prevalence" {
+		return nil, errors.New(`mode must be "count" or "prevalence"`)
+	}
+	ix, sh, th, _, f, err := a.organism(taxonID, scope, "", "", "")
+	if err != nil {
+		return nil, err
+	}
+	m := core.BuildMap(ix, sh, th, f.Scope, mode, geneID)
+	return &m, nil
+}
+
+// WorldMap returns the projected world map (country outlines as SVG paths). It never changes.
+func (a *Api) WorldMap() (*core.WorldMap, error) { return core.World() }
 
 // AboutModel holds the numbers computed from the shipped data for the About page.
 type AboutModel struct {

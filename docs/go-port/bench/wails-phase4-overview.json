@@ -1,0 +1,99 @@
+{
+  "firstRunMs": {
+    "rs-overview-ready": 1453,
+    "rs-shell-ready": 1318
+  },
+  "median": {
+    "processes": 4,
+    "rs-overview-ready_ms": 492,
+    "rs-overview-ready_rssMb": 247.09375,
+    "rs-shell-ready_ms": 383,
+    "rs-shell-ready_rssMb": 245.484375
+  },
+  "runs": [
+    {
+      "run": 1,
+      "marksMs": {
+        "rs-overview-ready": 1453,
+        "rs-shell-ready": 1318
+      },
+      "rssMb": {
+        "rs-overview-ready": 242.015625,
+        "rs-shell-ready": 240.671875
+      },
+      "processes": 4
+    },
+    {
+      "run": 2,
+      "marksMs": {
+        "rs-overview-ready": 486,
+        "rs-shell-ready": 378
+      },
+      "rssMb": {
+        "rs-overview-ready": 242.453125,
+        "rs-shell-ready": 241.09375
+      },
+      "processes": 4
+    },
+    {
+      "run": 3,
+      "marksMs": {
+        "rs-overview-ready": 554,
+        "rs-shell-ready": 435
+      },
+      "rssMb": {
+        "rs-overview-ready": 247.09375,
+        "rs-shell-ready": 245.484375
+      },
+      "processes": 4
+    },
+    {
+      "run": 4,
+      "marksMs": {
+        "rs-overview-ready": 479,
+        "rs-shell-ready": 371
+      },
+      "rssMb": {
+        "rs-overview-ready": 247.234375,
+        "rs-shell-ready": 245.703125
+      },
+      "processes": 4
+    },
+    {
+      "run": 5,
+      "marksMs": {
+        "rs-overview-ready": 482,
+        "rs-shell-ready": 373
+      },
+      "rssMb": {
+        "rs-overview-ready": 243.921875,
+        "rs-shell-ready": 244.3125
+      },
+      "processes": 4
+    },
+    {
+      "run": 6,
+      "marksMs": {
+        "rs-overview-ready": 492,
+        "rs-shell-ready": 383
+      },
+      "rssMb": {
+        "rs-overview-ready": 242.9375,
+        "rs-shell-ready": 241.6875
+      },
+      "processes": 4
+    },
+    {
+      "run": 7,
+      "marksMs": {
+        "rs-overview-ready": 510,
+        "rs-shell-ready": 405
+      },
+      "rssMb": {
+        "rs-overview-ready": 247.609375,
+        "rs-shell-ready": 246.171875
+      },
+      "processes": 4
+    }
+  ]
+}

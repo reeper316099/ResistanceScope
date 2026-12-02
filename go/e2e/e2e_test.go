@@ -10,6 +10,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -108,7 +110,8 @@ func start(t *testing.T, data fs.FS, init string) *env {
 	}
 	acts = append(acts, chromedp.Navigate(e.url), chromedp.WaitVisible("#view-host .heatmap-svg", chromedp.ByQuery))
 	if err := chromedp.Run(ctx, acts...); err != nil {
-		var html string; _ = html
+		var html string
+		_ = html
 		_ = chromedp.Run(context.Background(), chromedp.ActionFunc(func(context.Context) error { return nil }))
 		t.Fatalf("page did not load: %v; page errors: %v; html: %.300s", err, e.consoleErrors(), html)
 	}
@@ -235,13 +238,13 @@ func TestSearchNavigationHistoryAndRecents(t *testing.T) {
 	if err := chromedp.Run(e.ctx, chromedp.SendKeys("#global-search", kb.Enter, chromedp.ByQuery)); err != nil {
 		t.Fatal(err)
 	}
-	e.waitFor(t, `document.getElementById("coming-soon") !== null`)
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Organism view" && document.querySelector("section h2")?.textContent.toLowerCase().includes("klebsiella")`)
 	e.waitFor(t, `document.querySelector(".rail-recent li button")?.textContent.toLowerCase().includes("klebsiella")`)
 	// Back goes to the overview; Forward returns.
 	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:history-back")); return 1; })()`, new(int))
 	e.waitFor(t, `document.querySelector("svg.heatmap-svg") !== null`)
 	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:history-forward")); return 1; })()`, new(int))
-	e.waitFor(t, `document.getElementById("coming-soon") !== null`)
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Organism view"`)
 }
 
 func TestAboutPageShowsComputedNumbers(t *testing.T) {
@@ -427,14 +430,201 @@ func TestScreenshots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-		var themeNow string
+	var themeNow string
 	e.eval(t, `document.documentElement.dataset.theme`, &themeNow)
 	shot("overview-" + themeNow + ".png")
 	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:toggle-dark-mode")); return 1; })()`, new(int))
 	time.Sleep(600 * time.Millisecond)
 	e.eval(t, `document.documentElement.dataset.theme`, &themeNow)
 	shot("overview-" + themeNow + ".png")
+	e.openOrganism(t)
+	time.Sleep(500 * time.Millisecond)
+	shot("organism-" + themeNow + ".png")
+	// A tall window shows the whole page (the app scrolls inside its own frame).
+	var tall []byte
+	if err := chromedp.Run(e.ctx, chromedp.EmulateViewport(1400, 3600), chromedp.Sleep(800*time.Millisecond), chromedp.FullScreenshot(&tall, 90)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "organism-full-"+themeNow+".png"), tall, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = chromedp.Run(e.ctx, chromedp.EmulateViewport(1400, 1000))
 	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:about")); return 1; })()`, new(int))
 	e.waitFor(t, `document.querySelectorAll("#skew li").length === 4`)
 	shot("about-" + themeNow + ".png")
+}
+
+// ---- Organism view ----
+
+func (e *env) openOrganism(t *testing.T) {
+	t.Helper()
+	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:view-organism")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector("svg.map-svg path[data-iso]") !== null && document.querySelector("svg.trend-svg") !== null && document.querySelector("tbody tr[data-row]") !== null && document.querySelector("svg.bars-svg") !== null`)
+}
+
+func TestOrganismViewShowsEveryPanel(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	if got := e.text(t, "section[aria-label] h2"); got == "" || got == "Organism" {
+		t.Errorf("header should show the organism name, got %q", got)
+	}
+	if n := e.count(t, "svg.map-svg path[data-iso]"); n < 170 {
+		t.Errorf("only %d countries drawn", n)
+	}
+	if n := e.count(t, "tbody tr[data-row]"); n < 5 {
+		t.Errorf("%d gene rows", n)
+	}
+	if n := e.count(t, "svg.sparkline"); n < 5 {
+		t.Errorf("%d sparklines", n)
+	}
+	if n := e.count(t, ".legend-chip"); n < 1 || n > 3 {
+		t.Errorf("default trend should show up to 3 genes, got %d", n)
+	}
+	for _, sel := range []string{".stack", ".meter", ".chips"} {
+		if e.count(t, sel) == 0 {
+			t.Errorf("missing %s", sel)
+		}
+	}
+	// Every "what this shows" box carries n.
+	var texts []string
+	e.eval(t, `[...document.querySelectorAll(".what")].map(w => w.textContent)`, &texts)
+	if len(texts) < 4 {
+		t.Errorf("expected what-this-shows boxes, got %d", len(texts))
+	}
+	if errs := e.consoleErrors(); len(errs) != 0 {
+		t.Errorf("console errors: %v", errs)
+	}
+}
+
+func TestOrganismTableFilters(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	all := e.count(t, "tbody tr[data-row]")
+	// Typing filters the table and keeps focus in the box.
+	var symbol string
+	e.eval(t, `document.querySelectorAll("tbody tr[data-row] td:nth-child(2) strong")[3].textContent`, &symbol)
+	if err := chromedp.Run(e.ctx, chromedp.Focus("#gene-search", chromedp.ByID), chromedp.SendKeys("#gene-search", symbol, chromedp.ByID)); err != nil {
+		t.Fatal(err)
+	}
+	e.waitFor(t, `document.querySelectorAll("tbody tr[data-row]").length > 0 && document.querySelectorAll("tbody tr[data-row]").length < `+itoa(all)+` && [...document.querySelectorAll("tbody tr[data-row] td:nth-child(2) strong")].some(s => s.textContent === `+quote(symbol)+`)`)
+	var focused string
+	e.eval(t, `document.activeElement.id`, &focused)
+	if focused != "gene-search" {
+		t.Errorf("focus lost, active element %q", focused)
+	}
+	// A nonsense filter shows the empty message instead of an empty table.
+	e.eval(t, `(() => { const i = document.getElementById("gene-search"); i.value = "zzzzzz"; i.dispatchEvent(new Event("input")); return 1; })()`, new(int))
+	e.waitFor(t, `document.body.textContent.includes("No genes match this filter.") || document.body.textContent.includes("No resistance genes were found")`)
+}
+
+func TestOrganismSourceFilterChangesDenominators(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	var before string
+	e.eval(t, `document.querySelector("tbody tr[data-row] td:nth-child(4)").textContent`, &before)
+	var clicked bool
+	e.eval(t, `(() => { const b = [...document.querySelectorAll(".chips button")].find(x => x.textContent.startsWith("Clinical") && !x.disabled); if (!b) return false; b.click(); return true; })()`, &clicked)
+	if !clicked {
+		t.Fatal("the largest organism should have enough clinical isolates to filter by")
+	}
+	e.waitFor(t, `document.body.textContent.includes("Counts below use only Clinical / human isolates")`)
+	e.waitFor(t, `document.querySelector("tbody tr[data-row] td:nth-child(4)").textContent !== `+quote(before))
+	// "All sources" restores the original denominators.
+	e.eval(t, `[...document.querySelectorAll(".chips button")].find(x => x.textContent === "All sources").click()`, new(any))
+	e.waitFor(t, `document.querySelector("tbody tr[data-row] td:nth-child(4)").textContent === `+quote(before))
+}
+
+func TestOrganismTrendCheckboxesAndSelection(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	before := e.count(t, ".legend-chip")
+	e.eval(t, `(() => { const boxes = [...document.querySelectorAll("tbody input[type=checkbox]")]; boxes.find(b => !b.checked).click(); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelectorAll(".legend-chip").length === `+itoa(before+1))
+	// A sixth tick drops the oldest: never more than 5 lines.
+	for i := 0; i < 4; i++ {
+		e.eval(t, `(() => { const boxes = [...document.querySelectorAll("tbody input[type=checkbox]")]; const b = boxes.find(b => !b.checked); if (b) b.click(); return 1; })()`, new(int))
+		time.Sleep(250 * time.Millisecond)
+	}
+	e.waitFor(t, `document.querySelectorAll(".legend-chip").length <= 5`)
+	// Clicking a legend chip selects the gene: its table row is highlighted.
+	e.eval(t, `document.querySelector(".legend-chip").click()`, new(any))
+	e.waitFor(t, `document.querySelector("tbody tr.selected") !== null`)
+}
+
+func TestOrganismMapModes(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	e.eval(t, `[...document.querySelectorAll(".chips button")].find(b => b.textContent === "Gene prevalence").click()`, new(any))
+	e.waitFor(t, `document.querySelector(".map-wrap") !== null && document.body.textContent.includes("% of isolates with the gene")`)
+	e.waitFor(t, `[...document.querySelectorAll("label")].some(l => l.textContent === "Gene")`)
+	// Clicking a country with data selects it (accent outline).
+	e.eval(t, `(() => { const p = [...document.querySelectorAll("svg.map-svg path[data-iso]")].find(p => p.getAttribute("data-iso") === "USA"); p.dispatchEvent(new MouseEvent("click", {bubbles: true})); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector('svg.map-svg path[data-iso="USA"]').getAttribute("stroke-width") === "2.2"`)
+	// The accessible table fallback lists countries with counts.
+	var rows int
+	e.eval(t, `document.querySelectorAll(".map-wrap table tbody tr").length`, &rows)
+	if rows < 3 {
+		t.Errorf("map table has %d rows", rows)
+	}
+}
+
+func TestOrganismExports(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:export-csv")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector(".toast")?.textContent.startsWith("Saved to")`)
+	matches, _ := filepath.Glob(filepath.Join(e.dialogs.dir, "genes-*.csv"))
+	if len(matches) != 1 {
+		t.Fatalf("expected one genes CSV, got %v", matches)
+	}
+	b, _ := os.ReadFile(matches[0])
+	if !strings.Contains(string(b), "gene_id,symbol,family,drug_classes,isolates_with") {
+		t.Errorf("csv header: %.200s", b)
+	}
+	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:export-png")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelectorAll(".toast").length >= 2`)
+	png, err := os.ReadFile(filepath.Join(e.dialogs.dir, "trend.png"))
+	if err != nil || len(png) < 2000 || string(png[1:4]) != "PNG" {
+		t.Errorf("trend.png: %d bytes, err %v", len(png), err)
+	}
+}
+
+func TestOrganismViewSurvivesThemeAndScopeChanges(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openOrganism(t)
+	e.click(t, "#scope-toggle")
+	e.waitFor(t, `document.querySelector("svg.map-svg path[data-iso]") !== null && document.body.textContent.includes("Including intrinsic")`)
+	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:toggle-dark-mode")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector("svg.trend-svg") !== null && document.querySelector("tbody tr[data-row]") !== null`)
+	if errs := e.consoleErrors(); len(errs) != 0 {
+		t.Errorf("console errors: %v", errs)
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// TestOrganismSwitchTiming records how long it takes to open the Organism view (all panels drawn, map included)
+// in headless Chrome. The number goes into the phase reports; the assertion is only a sanity bound.
+func TestOrganismSwitchTiming(t *testing.T) {
+	e := start(t, realData(), "")
+	var times []float64
+	for i := 0; i < 6; i++ {
+		var ms float64
+		e.eval(t, `(async () => {
+		  document.dispatchEvent(new Event("rs:menu:view-overview"));
+		  await new Promise(r => setTimeout(r, 400));
+		  performance.clearMarks("rs-organism-ready");
+		  const t0 = performance.now();
+		  document.dispatchEvent(new Event("rs:menu:view-organism"));
+		  for (let k = 0; k < 400; k++) { if (performance.getEntriesByName("rs-organism-ready").length) break; await new Promise(r => setTimeout(r, 5)); }
+		  return performance.getEntriesByName("rs-organism-ready")[0].startTime - t0;
+		})()`, &ms)
+		times = append(times, ms)
+	}
+	sort.Float64s(times[1:])
+	med := times[1:][len(times[1:])/2]
+	t.Logf("organism view ready: runs %v ms, median of runs 2-6 = %.0f ms", times, med)
+	if med > 3000 {
+		t.Errorf("opening the organism view took %.0f ms", med)
+	}
 }

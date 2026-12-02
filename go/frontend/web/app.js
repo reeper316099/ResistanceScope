@@ -11,6 +11,7 @@ import { toast } from "./toast.js";
 import { hideTooltip } from "./tooltip.js";
 import { createAboutView } from "./views/about.js";
 import { createComingSoonView } from "./views/comingSoon.js";
+import { createOrganismView } from "./views/organism.js";
 import { createOverviewView } from "./views/overview.js";
 
 const BANNER_TEXT = "Counts come from public sequence databases and are not random samples. Prevalence here means share of sequenced isolates. Gene presence is not proof of resistance. Not for clinical decisions.";
@@ -117,7 +118,7 @@ export async function startApp(root) {
     // ---- routing ----
     const build = (route) => {
       switch (route.view) {
-        case "organism": return createComingSoonView("Organism view", ctx);
+        case "organism": return createOrganismView(ctx, route.taxonId);
         case "gene": return createComingSoonView("Gene view", ctx);
         case "drug-class": return createComingSoonView("Drug class view", ctx);
         case "overview": return createOverviewView(ctx);

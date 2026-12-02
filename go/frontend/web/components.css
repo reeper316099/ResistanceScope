@@ -667,11 +667,19 @@ button:disabled {
 }
 
 .chart-trend {
-  height: 280px;
+  /* The trend chart and its isolates-per-year bars are one SVG that scales with its width. */
+  height: auto;
 }
 
 .chart-trend-bars {
-  height: 120px;
+  height: auto;
+}
+
+.trend-svg,
+.bars-svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .chart-note {

@@ -222,6 +222,38 @@ func TestDataAndSearch(t *testing.T) {
 	if err != nil || cc.FileBase != "compare-Fixture_bacterium_A-Fixture_bacterium_B" {
 		t.Errorf("%+v %v", cc, err)
 	}
+	if l, err := a.OrganismList(); err != nil || len(l) != 2 || l[0].TaxonID != 1 {
+		t.Errorf("%v %v", l, err)
+	}
+	if v, err := a.OrganismView(1, "core", "", "", ""); err != nil || len(v.Genes) != 3 {
+		t.Errorf("%+v %v", v, err)
+	}
+	for name, args := range map[string][5]any{
+		"bad scope": {1, "x", "", "", ""}, "bad source": {1, "core", "moon", "", ""}, "unknown organism": {99, "core", "", "", ""},
+		"long text": {1, "core", "", "", strings.Repeat("a", 201)},
+	} {
+		if _, err := a.OrganismView(args[0].(int), args[1].(string), args[2].(string), args[3].(string), args[4].(string)); err == nil {
+			t.Errorf("%s should be refused", name)
+		}
+	}
+	if x, err := a.ExportGenesCSV(1, "core", "food", "", ""); err != nil || x.FileBase != "genes-Fixture_bacterium_A" || !strings.Contains(x.Text, "Food isolates only") {
+		t.Errorf("%+v %v", x, err)
+	}
+	if tr, err := a.OrganismTrend(1, []string{"geneA"}); err != nil || tr.State != "ready" {
+		t.Errorf("%+v %v", tr, err)
+	}
+	if _, err := a.OrganismTrend(1, make([]string, 11)); err == nil {
+		t.Error("too many genes")
+	}
+	if m, err := a.OrganismMap(1, "core", "prevalence", ""); err != nil || m.GeneID != "geneA" {
+		t.Errorf("%+v %v", m, err)
+	}
+	if _, err := a.OrganismMap(1, "core", "rainbow", ""); err == nil {
+		t.Error("bad mode")
+	}
+	if w, err := a.WorldMap(); err != nil || len(w.Countries) < 170 {
+		t.Error(err)
+	}
 	if ab, err := a.About(); err != nil || len(ab.Skew) != 2 {
 		t.Errorf("%+v %v", ab, err)
 	}

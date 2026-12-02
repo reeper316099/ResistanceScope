@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"sync"
 	"testing"
 )
 
@@ -88,3 +89,6 @@ func toJSON(t testing.TB, v any) string {
 	}
 	return string(b)
 }
+
+// tinyOnce gives a clone a fresh lookup (the copied sync.Once would otherwise keep a stale gene map).
+func tinyOnce() (o sync.Once) { return }
