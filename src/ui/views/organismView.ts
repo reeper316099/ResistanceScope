@@ -699,6 +699,7 @@ export function createOrganismView(ctx: AppContext, taxonId: number): View {
       drawClasses(shard);
       drawTrend(shard);
       drawMap(shard);
+      performance.mark("rs-organism-ready");
     });
   };
   load();

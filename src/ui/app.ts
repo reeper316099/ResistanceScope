@@ -589,6 +589,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       document.addEventListener(`${MENU_EVENT_PREFIX}${action}`, actions[action]);
 
     drawBanner();
+    performance.mark("rs-shell-ready"); // timing marks are read by the benchmark scripts in docs/go-port/bench
     go({ view: "overview" }, true);
   }
 

@@ -1,0 +1,22 @@
+# Go port of ResistanceScope
+
+Goal: replace Electron + Node with Go, in phases, with a report per phase comparing size and speed.
+
+## Decisions
+- **UI:** Wails v2 (Go back end + the system web view: WKWebView / WebView2 / WebKitGTK). No Electron, no Node at runtime.
+- **Logic:** all in Go (validation, Wilson intervals, queries, search, CSV export, narrative text). Front end is thin plain JS, no bundler.
+- **Data pipeline:** stays Python (`pipeline/`), not ported.
+- **Tests:** Go unit tests plus headless Chrome (chromedp) UI tests, so no windows pop up.
+
+## How we measure (same for both versions)
+- Both apps set `performance.mark` at `rs-shell-ready`, `rs-overview-ready`, `rs-organism-ready`.
+- Time is from process spawn. Memory is RSS of the whole process tree (for Wails this includes the WebKit helper processes).
+- Median of runs 2..7; the first (cold) run is reported separately.
+- Machine: Apple Silicon Mac, macOS, arm64 builds. Raw data is in `bench/`.
+- Local builds happen outside the iCloud-synced Desktop, because iCloud breaks `codesign`.
+
+## Phases
+| Phase | What | Report |
+|---|---|---|
+| 0 | Baseline + Wails skeleton | [phase-0.md](phase-0.md) |
+| 1+ | Go core, shell/security, views, features, tests, packaging, final comparison | pending |

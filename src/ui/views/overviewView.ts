@@ -201,6 +201,7 @@ export function createOverviewView(ctx: AppContext): View {
       heatPng ? pngButton(ctx, () => heatPng?.() ?? "", "heatmap") : null,
       csvButton(ctx, heatCsv, "heatmap"),
     ]);
+    if (m.organisms.length > 0) performance.mark("rs-overview-ready");
   }
 
   const compareCsv = (): CsvTable | null => {

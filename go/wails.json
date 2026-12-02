@@ -1,0 +1,15 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "ResistanceScope",
+  "outputfilename": "ResistanceScope",
+  "assetdir": "frontend/dist",
+  "frontend:dir": "frontend",
+  "author": { "name": "reeper316099" },
+  "info": {
+    "companyName": "reeper316099",
+    "productName": "ResistanceScope",
+    "productVersion": "0.2.0",
+    "copyright": "Copyright © 2026 reeper316099",
+    "comments": "Offline, educational explorer for antibiotic-resistance genes. Not for clinical use."
+  }
+}
