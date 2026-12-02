@@ -77,3 +77,33 @@ func BenchmarkWorldMap(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkGeneView: the Gene page's data for blaKPC-2 (header, organisms, pooled trend) plus its pooled map.
+func BenchmarkGeneView(b *testing.B) {
+	s, ix, th := benchStore(b)
+	all, _ := s.AllOrganisms()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := BuildGeneView(ix, all.Shards, th, "blaKPC-2"); err != nil {
+			b.Fatal(err)
+		}
+		if _, err := BuildGeneMap(ix, all.Shards, th, "blaKPC-2", 0, "prevalence"); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// BenchmarkDrugClassView: the Drug class page's data for Beta-lactam (about 1,600 genes) plus one organism's trend.
+func BenchmarkDrugClassView(b *testing.B) {
+	s, ix, th := benchStore(b)
+	all, _ := s.AllOrganisms()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v, err := BuildDrugClassView(ix, all.Shards, th, "BETA-LACTAM", ScopeCore)
+		if err != nil {
+			b.Fatal(err)
+		}
+		BuildClassTrend(ix, all.Shards[0], th, "BETA-LACTAM", ScopeCore)
+		_ = v
+	}
+}

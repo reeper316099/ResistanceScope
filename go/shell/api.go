@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -106,7 +107,7 @@ func NewApi(store *core.Store, dialogs Dialogs, version string, metrics bool) (*
 
 // Methods is the allowlist of callable API methods. A test checks it equals the set of exported methods,
 // so adding a method means consciously listing it here.
-var Methods = []string{"AppInfo", "Manifest", "Index", "Search", "Overview", "ExportOverviewCSV", "Compare", "ExportCompareCSV", "About", "OrganismList", "OrganismView", "ExportGenesCSV", "OrganismTrend", "OrganismMap", "WorldMap", "SaveFile", "OpenExternal", "Mark"}
+var Methods = []string{"AppInfo", "Manifest", "Index", "Search", "Overview", "ExportOverviewCSV", "Compare", "ExportCompareCSV", "About", "OrganismList", "OrganismView", "ExportGenesCSV", "OrganismTrend", "OrganismMap", "WorldMap", "GeneList", "GeneView", "ExportGeneCSV", "GeneMap", "DrugClassList", "DrugClassView", "ExportDrugClassCSV", "DrugClassTrend", "SaveFile", "OpenExternal", "Mark"}
 
 // AppInfo returns the app name, version and platform.
 func (a *Api) AppInfo() AppInfo { return a.info }
@@ -320,6 +321,171 @@ func (a *Api) OrganismMap(taxonID int, scope, mode, geneID string) (*core.MapMod
 		return nil, err
 	}
 	m := core.BuildMap(ix, sh, th, f.Scope, mode, geneID)
+	return &m, nil
+}
+
+// allShards loads the index, thresholds and every shard that loads (bad shards are reported, not fatal).
+func (a *Api) allShards() (*core.Index, core.Thresholds, core.CsvMeta, *core.AllShards, error) {
+	meta, th, err := a.meta()
+	if err != nil {
+		return nil, th, meta, nil, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, th, meta, nil, err
+	}
+	all, err := a.store.AllOrganisms()
+	return ix, th, meta, all, err
+}
+
+// GeneList lists genes alphabetically for the picker.
+func (a *Api) GeneList(scope string) ([]core.GeneChoice, error) {
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, err
+	}
+	return core.GeneList(ix, sc), nil
+}
+
+func (a *Api) geneView(geneID string) (*core.GeneView, core.CsvMeta, error) {
+	if len(geneID) > 200 {
+		return nil, core.CsvMeta{}, errors.New("gene id is too long")
+	}
+	ix, th, meta, all, err := a.allShards()
+	if err != nil {
+		return nil, meta, err
+	}
+	v, err := core.BuildGeneView(ix, all.Shards, th, geneID)
+	if err != nil {
+		return nil, meta, err
+	}
+	for _, f := range all.Failures {
+		v.Failures = append(v.Failures, f.Message)
+	}
+	return &v, meta, nil
+}
+
+// GeneView returns the Gene page: fact sheet, related genes, organisms that carry it and the pooled trend.
+func (a *Api) GeneView(geneID string) (*core.GeneView, error) {
+	v, _, err := a.geneView(geneID)
+	return v, err
+}
+
+// ExportGeneCSV returns the "by organism" table of one gene as CSV text.
+func (a *Api) ExportGeneCSV(geneID string) (*CsvExport, error) {
+	v, meta, err := a.geneView(geneID)
+	if err != nil {
+		return nil, err
+	}
+	return &CsvExport{fileSafe(v.Header.Symbol) + "-by-organism", core.GeneOrganismsCSV(v.Header.Symbol, v.Organisms, meta)}, nil
+}
+
+// GeneMap returns the Gene page's map for all organisms pooled (organismID 0) or one organism.
+func (a *Api) GeneMap(geneID string, organismID int, mode string) (*core.MapModel, error) {
+	if mode != "count" && mode != "prevalence" {
+		return nil, errors.New(`mode must be "count" or "prevalence"`)
+	}
+	if len(geneID) > 200 {
+		return nil, errors.New("gene id is too long")
+	}
+	ix, th, _, all, err := a.allShards()
+	if err != nil {
+		return nil, err
+	}
+	m, err := core.BuildGeneMap(ix, all.Shards, th, geneID, organismID, mode)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
+}
+
+// DrugClassList lists every drug class and subclass ("Parent / Name") alphabetically for the picker.
+func (a *Api) DrugClassList() ([]core.Option, error) {
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, err
+	}
+	out := []core.Option{}
+	for _, c := range ix.DrugClasses {
+		out = append(out, core.Option{Value: c.ID, Label: core.ClassLabel(ix, c.ID)})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label) })
+	return out, nil
+}
+
+func (a *Api) drugClass(classID, scope string) (*core.DrugClassView, core.CsvMeta, error) {
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, core.CsvMeta{}, err
+	}
+	if len(classID) > 200 {
+		return nil, core.CsvMeta{}, errors.New("drug class id is too long")
+	}
+	ix, th, meta, all, err := a.allShards()
+	if err != nil {
+		return nil, meta, err
+	}
+	v, err := core.BuildDrugClassView(ix, all.Shards, th, classID, sc)
+	if err != nil {
+		return nil, meta, err
+	}
+	return &v, meta, nil
+}
+
+// DrugClassView returns the Drug class page: genes, most-affected organisms and the default trend organism.
+func (a *Api) DrugClassView(classID, scope string) (*core.DrugClassView, error) {
+	v, _, err := a.drugClass(classID, scope)
+	return v, err
+}
+
+// ExportDrugClassCSV returns the class's gene list (kind "genes") or its organism ranking (kind "organisms").
+func (a *Api) ExportDrugClassCSV(classID, scope, kind string) (*CsvExport, error) {
+	v, meta, err := a.drugClass(classID, scope)
+	if err != nil {
+		return nil, err
+	}
+	switch kind {
+	case "genes":
+		return &CsvExport{"genes-" + fileSafe(v.Label), core.DrugClassGenesCSV(*v, meta)}, nil
+	case "organisms":
+		return &CsvExport{fileSafe(v.Label) + "-organisms", core.DrugClassOrganismsCSV(*v, meta)}, nil
+	}
+	return nil, errors.New(`kind must be "genes" or "organisms"`)
+}
+
+// DrugClassTrend returns the class-level prevalence per year for one organism.
+func (a *Api) DrugClassTrend(classID string, organismID int, scope string) (*core.ClassTrendModel, error) {
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, err
+	}
+	if len(classID) > 200 {
+		return nil, errors.New("drug class id is too long")
+	}
+	_, th, err := a.meta()
+	if err != nil {
+		return nil, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, err
+	}
+	known := false
+	for _, c := range ix.DrugClasses {
+		known = known || c.ID == classID
+	}
+	if !known {
+		return nil, fmt.Errorf("drug class %q is not in the data", classID)
+	}
+	sh, err := a.store.Organism(organismID)
+	if err != nil {
+		return nil, err
+	}
+	m := core.BuildClassTrend(ix, sh, th, classID, sc)
 	return &m, nil
 }
 

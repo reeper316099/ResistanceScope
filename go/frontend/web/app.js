@@ -10,7 +10,8 @@ import { applyTheme, currentTheme, systemTheme } from "./theme.js";
 import { toast } from "./toast.js";
 import { hideTooltip } from "./tooltip.js";
 import { createAboutView } from "./views/about.js";
-import { createComingSoonView } from "./views/comingSoon.js";
+import { createDrugClassView } from "./views/drugClass.js";
+import { createGeneView } from "./views/gene.js";
 import { createOrganismView } from "./views/organism.js";
 import { createOverviewView } from "./views/overview.js";
 
@@ -119,8 +120,8 @@ export async function startApp(root) {
     const build = (route) => {
       switch (route.view) {
         case "organism": return createOrganismView(ctx, route.taxonId);
-        case "gene": return createComingSoonView("Gene view", ctx);
-        case "drug-class": return createComingSoonView("Drug class view", ctx);
+        case "gene": return createGeneView(ctx, route.geneId);
+        case "drug-class": return createDrugClassView(ctx, route.classId);
         case "overview": return createOverviewView(ctx);
         case "about": return createAboutView(ctx, route.section);
       }

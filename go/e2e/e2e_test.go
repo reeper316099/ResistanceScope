@@ -448,6 +448,16 @@ func TestScreenshots(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "organism-full-"+themeNow+".png"), tall, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for name, open := range map[string]func(*testing.T){"gene": e.openGene, "drugclass": e.openDrugClass} {
+		open(t)
+		var b []byte
+		if err := chromedp.Run(e.ctx, chromedp.EmulateViewport(1400, 3000), chromedp.Sleep(700*time.Millisecond), chromedp.FullScreenshot(&b, 90)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name+"-"+themeNow+".png"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	_ = chromedp.Run(e.ctx, chromedp.EmulateViewport(1400, 1000))
 	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:about")); return 1; })()`, new(int))
 	e.waitFor(t, `document.querySelectorAll("#skew li").length === 4`)
@@ -626,5 +636,163 @@ func TestOrganismSwitchTiming(t *testing.T) {
 	t.Logf("organism view ready: runs %v ms, median of runs 2-6 = %.0f ms", times, med)
 	if med > 3000 {
 		t.Errorf("opening the organism view took %.0f ms", med)
+	}
+}
+
+// ---- Gene view and Drug class view ----
+
+func (e *env) fire(t *testing.T, action string) {
+	t.Helper()
+	e.eval(t, `(() => { document.dispatchEvent(new Event("rs:menu:`+action+`")); return 1; })()`, new(int))
+}
+
+func (e *env) openGene(t *testing.T) {
+	t.Helper()
+	e.fire(t, "view-gene")
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Gene view" && document.querySelector("svg.bars-svg") !== null && document.querySelector("svg.map-svg path[data-iso]") !== null && document.querySelector("svg.trend-svg") !== null`)
+}
+
+func (e *env) openDrugClass(t *testing.T) {
+	t.Helper()
+	e.fire(t, "view-drug-class")
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Drug class view" && document.querySelector("svg.bars-svg") !== null && document.querySelector("svg.trend-svg") !== null && document.querySelector("tbody tr[data-row]") !== null`)
+}
+
+func TestGeneViewShowsEveryPanel(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openGene(t)
+	if got := e.text(t, "section[aria-label] h2"); got == "" || got == "Gene" {
+		t.Errorf("header should show the gene symbol, got %q", got)
+	}
+	var facts []string
+	e.eval(t, `[...document.querySelectorAll(".facts dt")].map(d => d.textContent)`, &facts)
+	if strings.Join(facts, ",") != "Symbol,Aliases,Family,Type,Mechanism,Description,Drug classes,Reference" {
+		t.Errorf("fact sheet fields: %v", facts)
+	}
+	if !strings.Contains(e.text(t, ".facts"), "not available (not provided by the NCBI data)") {
+		t.Error("the mechanism field must say it is not available (CARD data is not included)")
+	}
+	if e.count(t, "svg.bars-svg .bar-row") < 2 || e.count(t, ".what") < 3 {
+		t.Error("organism bars and sentences expected")
+	}
+	if errs := e.consoleErrors(); len(errs) != 0 {
+		t.Errorf("console errors: %v", errs)
+	}
+}
+
+func TestGeneViewControlsAndNavigation(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openGene(t)
+	before := e.text(t, "section[aria-label] h2")
+	// The map's organism picker changes the map sentence.
+	var oldText string
+	e.eval(t, `document.querySelector(".map-wrap").parentElement.querySelector(".what").textContent`, &oldText)
+	e.eval(t, `(() => { const s = [...document.querySelectorAll("select")].find(x => x.previousElementSibling.textContent === "Organism"); s.selectedIndex = 1; s.dispatchEvent(new Event("change")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector(".map-wrap").parentElement.querySelector(".what").textContent !== `+quote(oldText))
+	e.eval(t, `[...document.querySelectorAll(".chips button")].find(b => b.textContent === "Isolates sampled").click()`, new(any))
+	e.waitFor(t, `document.body.textContent.includes("Isolates per country")`)
+	// Related genes switch the gene.
+	var hasRelated bool
+	e.eval(t, `!!document.querySelector(".link-list button")`, &hasRelated)
+	if hasRelated {
+		e.eval(t, `document.querySelector(".link-list button").click()`, new(any))
+		e.waitFor(t, `document.querySelector("section[aria-label] h2").textContent !== `+quote(before))
+	}
+	// Clicking an organism row opens the Organism view.
+	e.waitFor(t, `document.querySelector("svg.bars-svg") !== null`)
+	e.eval(t, `document.querySelector("tbody tr[data-row]").click()`, new(any))
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Organism view"`)
+}
+
+func TestGeneCsvExport(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openGene(t)
+	e.fire(t, "export-csv")
+	e.waitFor(t, `document.querySelector(".toast")?.textContent.startsWith("Saved to")`)
+	matches, _ := filepath.Glob(filepath.Join(e.dialogs.dir, "*-by-organism.csv"))
+	if len(matches) != 1 {
+		t.Fatalf("expected one by-organism CSV, got %v", matches)
+	}
+	b, _ := os.ReadFile(matches[0])
+	if !strings.Contains(string(b), "organism,isolates_with,isolates_total,percent") {
+		t.Errorf("%.200s", b)
+	}
+}
+
+func TestDrugClassViewShowsEveryPanel(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openDrugClass(t)
+	if got := e.text(t, "section[aria-label] h2"); got != "Beta-lactam" {
+		t.Errorf("default class should be Beta-lactam, got %q", got)
+	}
+	if got := e.text(t, ".header-card p"); !strings.Contains(got, "genes in the NCBI catalog list Beta-lactam") || !strings.Contains(got, "acquired genes only") {
+		t.Errorf("%q", got)
+	}
+	if e.count(t, "svg.bars-svg .bar-row") < 3 {
+		t.Error("organism bars expected")
+	}
+	if errs := e.consoleErrors(); len(errs) != 0 {
+		t.Errorf("console errors: %v", errs)
+	}
+}
+
+func TestDrugClassControls(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openDrugClass(t)
+	// Clicking a bar switches the trend to that organism.
+	var first string
+	e.eval(t, `[...document.querySelectorAll("select")].find(x => x.previousElementSibling.textContent === "Organism").selectedOptions[0].textContent`, &first)
+	e.eval(t, `(() => { const rows = [...document.querySelectorAll("svg.bars-svg .bar-row")]; rows[rows.length - 1].dispatchEvent(new MouseEvent("click", {bubbles: true})); return 1; })()`, new(int))
+	e.waitFor(t, `[...document.querySelectorAll("select")].find(x => x.previousElementSibling.textContent === "Organism").selectedOptions[0].textContent !== `+quote(first))
+	// A subclass is selectable and labelled "Parent / Name".
+	e.eval(t, `(() => { const s = [...document.querySelectorAll("select")].find(x => x.previousElementSibling.textContent === "Drug class"); const o = [...s.options].find(o => o.textContent.includes(" / ")); s.value = o.value; s.dispatchEvent(new Event("change")); return 1; })()`, new(int))
+	e.waitFor(t, `document.querySelector("section[aria-label] h2").textContent.includes(" / ")`)
+	// Including intrinsic genes can only add genes to a class.
+	e.fire(t, "view-drug-class")
+	e.waitFor(t, `document.querySelector("section[aria-label] h2").textContent === "Beta-lactam" && document.querySelector("tbody tr[data-row]") !== null`)
+	var coreIntro string
+	e.eval(t, `document.querySelector(".header-card p").textContent`, &coreIntro)
+	e.click(t, "#scope-toggle")
+	e.waitFor(t, `document.querySelector(".header-card p")?.textContent.includes("including intrinsic genes")`)
+}
+
+func TestDrugClassExports(t *testing.T) {
+	e := start(t, realData(), "")
+	e.openDrugClass(t)
+	e.fire(t, "export-csv")
+	e.waitFor(t, `document.querySelector(".toast")?.textContent.startsWith("Saved to")`)
+	b, err := os.ReadFile(filepath.Join(e.dialogs.dir, "genes-Beta-lactam.csv"))
+	if err != nil || !strings.Contains(string(b), "gene_id,symbol,family,drug_classes,description") {
+		t.Errorf("genes CSV: %v %.120s", err, b)
+	}
+	e.eval(t, `[...document.querySelectorAll("button")].filter(b => b.textContent === "CSV")[0].click()`, new(any))
+	e.waitFor(t, `document.querySelectorAll(".toast").length >= 2`)
+	if o, err := os.ReadFile(filepath.Join(e.dialogs.dir, "Beta-lactam-organisms.csv")); err != nil || !strings.Contains(string(o), "organism,isolates_with") {
+		t.Errorf("organisms CSV: %v %.120s", err, o)
+	}
+}
+
+func TestHeatmapAndCompareLinkToTheOtherViews(t *testing.T) {
+	e := start(t, realData(), "")
+	e.waitFor(t, `document.querySelector("svg.heatmap-svg text[data-class]") !== null`)
+	e.eval(t, `document.querySelector("svg.heatmap-svg text[data-class]").dispatchEvent(new MouseEvent("click", {bubbles: true}))`, new(any))
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Drug class view"`)
+	e.fire(t, "history-back")
+	e.waitFor(t, `document.querySelector("svg.heatmap-svg") !== null`)
+	e.waitFor(t, `!![...document.querySelectorAll("table.data-table caption")].find(c => c.textContent.includes("compared with"))`)
+	e.eval(t, `[...document.querySelectorAll("table.data-table")].find(t => t.caption.textContent.includes("compared with")).querySelector("tbody tr").click()`, new(any))
+	e.waitFor(t, `document.querySelector("#view-host h1")?.textContent === "Gene view"`)
+}
+
+func TestUnknownGeneOrClassShowsAnErrorNotACrash(t *testing.T) {
+	e := start(t, realData(), "")
+	var msg string
+	e.eval(t, `(async () => { try { await (await import("/api.js")).api.geneView("no-such-gene"); return "no error"; } catch (e) { return e.message; } })()`, &msg)
+	if !strings.Contains(msg, "is not in the data") {
+		t.Errorf("%q", msg)
+	}
+	e.eval(t, `(async () => { try { await (await import("/api.js")).api.drugClassView("NOPE", "core"); return "no error"; } catch (e) { return e.message; } })()`, &msg)
+	if !strings.Contains(msg, "is not in the data") {
+		t.Errorf("%q", msg)
 	}
 }

@@ -251,6 +251,50 @@ func TestDataAndSearch(t *testing.T) {
 	if _, err := a.OrganismMap(1, "core", "rainbow", ""); err == nil {
 		t.Error("bad mode")
 	}
+	if g, err := a.GeneList("core"); err != nil || len(g) != 5 {
+		t.Errorf("%v %v", g, err)
+	}
+	if v, err := a.GeneView("geneA"); err != nil || v.Header.Symbol != "geneA" || len(v.Organisms) != 2 {
+		t.Errorf("%+v %v", v, err)
+	}
+	if _, err := a.GeneView("ghost"); err == nil {
+		t.Error("unknown gene")
+	}
+	if x, err := a.ExportGeneCSV("geneA"); err != nil || x.FileBase != "geneA-by-organism" || !strings.Contains(x.Text, "Fixture bacterium A,50,100") {
+		t.Errorf("%+v %v", x, err)
+	}
+	if m, err := a.GeneMap("geneA", 0, "prevalence"); err != nil || len(m.Data) != 3 {
+		t.Errorf("%+v %v", m, err)
+	}
+	if _, err := a.GeneMap("geneA", 0, "rainbow"); err == nil {
+		t.Error("bad map mode")
+	}
+	if l, err := a.DrugClassList(); err != nil || len(l) != 5 || l[0].Label != "Beta-lactam" || l[1].Label != "Beta-lactam / Carbapenem" {
+		t.Errorf("%v %v", l, err)
+	}
+	if v, err := a.DrugClassView("BETA-LACTAM", "core"); err != nil || len(v.Genes) != 3 {
+		t.Errorf("%+v %v", v, err)
+	}
+	if _, err := a.DrugClassView("NOPE", "core"); err == nil {
+		t.Error("unknown class")
+	}
+	if _, err := a.DrugClassView("BETA-LACTAM", "x"); err == nil {
+		t.Error("bad scope")
+	}
+	for kind, base := range map[string]string{"genes": "genes-Beta-lactam", "organisms": "Beta-lactam-organisms"} {
+		if x, err := a.ExportDrugClassCSV("BETA-LACTAM", "core", kind); err != nil || x.FileBase != base {
+			t.Errorf("%s: %+v %v", kind, x, err)
+		}
+	}
+	if _, err := a.ExportDrugClassCSV("BETA-LACTAM", "core", "all"); err == nil {
+		t.Error("bad export kind")
+	}
+	if m, err := a.DrugClassTrend("BETA-LACTAM", 1, "core"); err != nil || m.State != "ready" {
+		t.Errorf("%+v %v", m, err)
+	}
+	if _, err := a.DrugClassTrend("BETA-LACTAM", 99, "core"); err == nil {
+		t.Error("unknown organism")
+	}
 	if w, err := a.WorldMap(); err != nil || len(w.Countries) < 170 {
 		t.Error(err)
 	}
