@@ -1,0 +1,235 @@
+package shell
+
+import (
+	"bytes"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/reeper316099/ResistanceScope/go/core"
+)
+
+// ErrCancelled is returned by a Dialogs implementation when the user dismisses the save dialog.
+var ErrCancelled = errors.New("cancelled")
+
+// Dialogs is what the API needs from the operating system. The Wails build supplies native dialogs; the
+// test server and unit tests supply fakes.
+type Dialogs interface {
+	// SaveFile asks the user where to save; it returns ErrCancelled if they back out.
+	SaveFile(suggestedName, kind string) (path string, err error)
+	// OpenURL opens an already-validated URL in the system browser.
+	OpenURL(url string) error
+}
+
+// AppInfo describes the running app.
+type AppInfo struct {
+	Name      string `json:"name"`
+	Version   string `json:"version"`
+	Runtime   string `json:"runtime"`
+	GoVersion string `json:"goVersion"`
+	Platform  string `json:"platform"`
+}
+
+// SaveFileRequest is a CSV (Text) or a PNG (DataBase64) plus a suggested file name.
+type SaveFileRequest struct {
+	Kind          string `json:"kind"` // "csv" or "png"
+	SuggestedName string `json:"suggestedName"`
+	Text          string `json:"text"`
+	DataBase64    string `json:"dataBase64"`
+}
+
+// SaveFileResult mirrors the Electron app: ok with a path, or a reason.
+type SaveFileResult struct {
+	OK      bool   `json:"ok"`
+	Path    string `json:"path,omitempty"`
+	Reason  string `json:"reason,omitempty"` // cancelled | invalid | write-failed
+	Message string `json:"message,omitempty"`
+}
+
+// OpenExternalResult is ok, or a reason (invalid-url | not-allowed | open-failed).
+type OpenExternalResult struct {
+	OK      bool   `json:"ok"`
+	Reason  string `json:"reason,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// SearchHit is one search result for the page.
+type SearchHit struct {
+	Kind   string `json:"kind"`
+	ID     string `json:"id"`
+	Label  string `json:"label"`
+	Detail string `json:"detail"`
+	Score  int    `json:"score"`
+}
+
+const (
+	maxCSVBytes = 20_000_000
+	maxPNGBytes = 40_000_000
+)
+
+var pngMagic = []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
+var base64Re = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
+
+// Api is the only surface the web page can reach. Every method is re-validated here, because the page
+// is the less-trusted side. Methods listed in Methods are the whole public interface.
+type Api struct {
+	store   *core.Store
+	search  []*core.SearchEntry
+	dialogs Dialogs
+	info    AppInfo
+	metrics bool
+	start   time.Time
+}
+
+// NewApi builds the service over a data store.
+func NewApi(store *core.Store, dialogs Dialogs, version string, metrics bool) (*Api, error) {
+	ix, err := store.Index()
+	if err != nil {
+		return nil, err
+	}
+	return &Api{
+		store:   store,
+		search:  core.BuildSearchIndex(ix),
+		dialogs: dialogs,
+		metrics: metrics,
+		start:   time.Now(),
+		info: AppInfo{Name: "ResistanceScope", Version: version, Runtime: "Go + system web view",
+			GoVersion: runtime.Version(), Platform: runtime.GOOS},
+	}, nil
+}
+
+// Methods is the allowlist of callable API methods. A test checks it equals the set of exported methods,
+// so adding a method means consciously listing it here.
+var Methods = []string{"AppInfo", "Manifest", "Index", "Organism", "AllOrganisms", "Search", "SaveFile", "OpenExternal", "Mark"}
+
+// AppInfo returns the app name, version and platform.
+func (a *Api) AppInfo() AppInfo { return a.info }
+
+// Manifest returns the validated manifest.json.
+func (a *Api) Manifest() (*core.Manifest, error) { return a.store.Manifest() }
+
+// Index returns the validated index.json.
+func (a *Api) Index() (*core.Index, error) { return a.store.Index() }
+
+// Organism returns one validated, cross-checked organism shard.
+func (a *Api) Organism(taxonID int) (*core.Shard, error) { return a.store.Organism(taxonID) }
+
+// AllShardsResult is every shard that loaded, plus the ones that did not.
+type AllShardsResult struct {
+	Shards   []*core.Shard `json:"shards"`
+	Failures []struct {
+		TaxonID int    `json:"taxonId"`
+		Message string `json:"message"`
+	} `json:"failures"`
+}
+
+// AllOrganisms loads every shard; bad shards are reported, not fatal.
+func (a *Api) AllOrganisms() (*AllShardsResult, error) {
+	all, err := a.store.AllOrganisms()
+	if err != nil {
+		return nil, err
+	}
+	res := &AllShardsResult{Shards: all.Shards}
+	for _, f := range all.Failures {
+		res.Failures = append(res.Failures, struct {
+			TaxonID int    `json:"taxonId"`
+			Message string `json:"message"`
+		}{f.TaxonID, f.Message})
+	}
+	return res, nil
+}
+
+// Search finds organisms, genes and drug classes. kinds may be empty (all kinds).
+func (a *Api) Search(query string, limit int, kinds []string) ([]SearchHit, error) {
+	if len(query) > 200 {
+		return nil, errors.New("search text is too long")
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	var ks []core.SearchKind
+	for _, k := range kinds {
+		switch core.SearchKind(k) {
+		case core.KindOrganism, core.KindGene, core.KindDrugClass:
+			ks = append(ks, core.SearchKind(k))
+		default:
+			return nil, fmt.Errorf("unknown search kind %q", k)
+		}
+	}
+	out := []SearchHit{}
+	for _, r := range core.Search(a.search, query, limit, ks) {
+		out = append(out, SearchHit{string(r.Entry.Kind), r.Entry.ID, r.Entry.Label, r.Entry.Detail, r.Score})
+	}
+	return out, nil
+}
+
+// SaveFile validates the request, lets the user pick a destination, then writes the file. We never write
+// silently: the destination always comes from the dialog.
+func (a *Api) SaveFile(req SaveFileRequest) SaveFileResult {
+	invalid := func(msg string) SaveFileResult { return SaveFileResult{Reason: "invalid", Message: msg} }
+	var data []byte
+	switch req.Kind {
+	case "csv":
+		if err := core.ValidateExportName(req.SuggestedName, ".csv"); err != nil {
+			return invalid(err.Error())
+		}
+		if len(req.Text) > maxCSVBytes {
+			return invalid("The CSV is too large.")
+		}
+		data = []byte(req.Text)
+	case "png":
+		if err := core.ValidateExportName(req.SuggestedName, ".png"); err != nil {
+			return invalid(err.Error())
+		}
+		if len(req.DataBase64) > maxPNGBytes || !base64Re.MatchString(req.DataBase64) {
+			return invalid("The image data must be base64.")
+		}
+		b, err := base64.StdEncoding.DecodeString(req.DataBase64)
+		if err != nil || len(b) < len(pngMagic) || !bytes.Equal(b[:len(pngMagic)], pngMagic) {
+			return invalid("The image data is not a PNG file.")
+		}
+		data = b
+	default:
+		return invalid(`kind must be "csv" or "png"`)
+	}
+	path, err := a.dialogs.SaveFile(req.SuggestedName, req.Kind)
+	if errors.Is(err, ErrCancelled) || (err == nil && path == "") {
+		return SaveFileResult{Reason: "cancelled", Message: "Save cancelled."}
+	}
+	if err != nil {
+		return SaveFileResult{Reason: "write-failed", Message: err.Error()}
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return SaveFileResult{Reason: "write-failed", Message: err.Error()}
+	}
+	return SaveFileResult{OK: true, Path: path}
+}
+
+// OpenExternal opens an allowlisted https link in the system browser.
+func (a *Api) OpenExternal(rawURL string) OpenExternalResult {
+	if len(rawURL) == 0 || len(rawURL) > 2048 {
+		return OpenExternalResult{Reason: ReasonInvalidURL, Message: "Not a valid URL."}
+	}
+	c := CheckExternalURL(rawURL)
+	if !c.OK {
+		return OpenExternalResult{Reason: c.Reason, Message: c.Message}
+	}
+	if err := a.dialogs.OpenURL(c.URL); err != nil {
+		return OpenExternalResult{Reason: ReasonOpenFailed, Message: err.Error()}
+	}
+	return OpenExternalResult{OK: true}
+}
+
+// Mark is called by the page for each performance mark; it prints a line when metrics are on (used by
+// the benchmarks and nothing else). It never touches data.
+func (a *Api) Mark(name string, pageEpochMs float64) {
+	if !a.metrics || len(name) > 64 || strings.ContainsAny(name, " \n\r") {
+		return
+	}
+	fmt.Printf("RS_MARK name=%s page_epoch_ms=%.0f go_epoch_ms=%d\n", name, pageEpochMs, time.Now().UnixMilli())
+}

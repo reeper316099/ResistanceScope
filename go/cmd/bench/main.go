@@ -127,7 +127,7 @@ func main() {
 		sc := bufio.NewScanner(stdout)
 		deadline := time.AfterFunc(90*time.Second, func() { _ = cmd.Process.Kill() })
 		next := 0
-		for sc.Scan() && next < len(marks) {
+		for next < len(marks) && sc.Scan() {
 			line := sc.Text()
 			if !strings.HasPrefix(line, "RS_MARK ") {
 				continue

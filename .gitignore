@@ -15,3 +15,9 @@ pipeline/raw_download.out
 playwright-report/
 release/
 test-results/
+
+# Go port: build-time copy of data/ (see go/scripts/sync-data.sh) and Wails-generated bindings
+go/embeddata/data/*
+!go/embeddata/data/.gitkeep
+go/frontend/wailsjs/
+go/build/bin/
