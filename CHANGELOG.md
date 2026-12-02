@@ -5,6 +5,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- **The app is now written in Go with the system web view (Wails) instead of Electron and TypeScript.** Same five views, same data,
+  same honest-statistics rules. Installers shrink by about 95% (macOS DMG 227 MB to 10.5 MB), memory use about halves, and the
+  heatmap appears about 16% sooner; opening the Organism view is slower (129 ms vs 60 ms). Linux now needs the system WebKitGTK and
+  Windows needs WebView2. Details: `docs/go-port/final-comparison.md`.
+- Releases are tagged `go-vX.Y.Z`. The Electron/TypeScript app, its tests and its CI were removed (they remain in git history, v0.1.0).
+- Security: the Go edition has no host-level network filter or navigation lock (Wails limitation); it relies on the strict content-security
+  policy and the page's link handling, both tested.
+
+### Removed
+
+- The Electron app, the TypeScript front end and their build, lint and test tooling.
+
 ### Fixed
 
 - CI: the end-to-end test that relaunches the app with the same profile hung on Linux (47 of 48 tests passed on the first

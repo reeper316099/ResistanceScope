@@ -1,4 +1,4 @@
-"""Validate the shipped data/ folder; every rule here is mirrored by the app's zod schemas."""
+"""Validate the shipped data/ folder; every rule here is mirrored by the app's Go validation (go/core/validate.go)."""
 
 from __future__ import annotations
 

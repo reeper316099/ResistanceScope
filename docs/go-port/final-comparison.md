@@ -81,5 +81,8 @@ typecheck, lint and all 273 unit tests pass locally with the Go edition in the r
 The old Electron CI is flaky on GitHub's runners: the end-to-end test "dark mode toggles, is remembered across restarts" times out, and the packaged-app
 "renders an organism view" test passes and fails on alternate runs with no code change. They predate the port.
 
-## Open decision
-What to do with the old Electron/TypeScript code (keep in a `legacy/` folder, remove, or leave as is): waiting for your answer.
+## Decision on the old code
+You chose to **remove** the Electron + TypeScript app. It is gone from the repository (everything is still in git history, last version v0.1.0),
+together with its build, lint and test tooling, its CI jobs, its release workflow and its screenshots. The data, the Python pipeline and the
+Go edition remain; the README, changelog, data-refresh workflow and data-source notes were updated to match. The Electron measurements above
+come from the packaged v0.1.0-era build that was kept for the comparison; they can no longer be re-run from this repository.

@@ -47,13 +47,13 @@ jobs:
       - name: Pipeline tests
         working-directory: pipeline
         run: pytest -q
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@v5
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Contract test (the new data must load through the app's zod schemas)
-        run: npx vitest run tests/unit/contract.test.ts tests/unit/countryData.test.ts
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - name: Contract test (the new data must pass the app's own validation and every country needs a name)
+        working-directory: go
+        run: go test -count=1 -run "TestRealData|TestEveryCountry" ./core
       - name: Summarize what changed
         run: python pipeline/summarize_changes.py "$RUNNER_TEMP/data-old" data --validation "$RUNNER_TEMP/validate.log" > "$RUNNER_TEMP/pr-body.md"
       - name: Open a pull request if the data changed (never pushes to main)
@@ -66,7 +66,7 @@ jobs:
           fi
           branch="data-refresh/$(date -u +%Y-%m-%d)"
           if [ "$branch" = "main" ]; then echo "refusing to use main" >&2; exit 1; fi
-          version="$(node -p "require('./data/manifest.json').dataVersion")"
+          version="$(python3 -c "import json; print(json.load(open('data/manifest.json'))['dataVersion'])")"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
