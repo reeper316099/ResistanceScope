@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -138,5 +139,41 @@ func TestPercentagePointChange(t *testing.T) {
 	a, b := mk(10, 100), mk(60, 100)
 	if IntervalsOverlap(a, b) || IntervalsOverlap(b, a) || !IntervalsOverlap(a, a) {
 		t.Error("IntervalsOverlap")
+	}
+}
+
+// The page formats numbers in JavaScript; these vectors are checked here AND in the browser tests so the
+// two implementations cannot drift apart.
+func TestSharedFormatVectors(t *testing.T) {
+	var v struct {
+		Percent  [][2]any `json:"percent"`
+		Count    [][2]any `json:"count"`
+		Estimate []struct {
+			Flag Flag        `json:"flag"`
+			K    int         `json:"k"`
+			N    int         `json:"n"`
+			P    *float64    `json:"p"`
+			CI   *[2]float64 `json:"ci"`
+			Text string      `json:"text"`
+		} `json:"estimate"`
+	}
+	if err := json.Unmarshal(readFixture(t, "format-vectors.json"), &v); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range v.Percent {
+		if got := FormatPercent(c[0].(float64)); got != c[1].(string) {
+			t.Errorf("FormatPercent(%v)=%q want %q", c[0], got, c[1])
+		}
+	}
+	for _, c := range v.Count {
+		if got := FormatCount(int(c[0].(float64))); got != c[1].(string) {
+			t.Errorf("FormatCount(%v)=%q want %q", c[0], got, c[1])
+		}
+	}
+	for _, c := range v.Estimate {
+		e := Estimate{Flag: c.Flag, K: c.K, N: c.N, P: c.P, CI: c.CI}
+		if got := DescribeEstimate(e); got != c.Text {
+			t.Errorf("DescribeEstimate=%q want %q", got, c.Text)
+		}
 	}
 }

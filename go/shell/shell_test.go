@@ -198,15 +198,32 @@ func TestDataAndSearch(t *testing.T) {
 	if ix, err := a.Index(); err != nil || len(ix.Organisms) != 2 {
 		t.Error(err)
 	}
-	if s, err := a.Organism(1); err != nil || s.IsolateCount != 100 {
+	ov, err := a.Overview("core", "highest", "isolates", 0)
+	if err != nil || len(ov.Matrix.Organisms) != 2 || len(ov.Failures) != 0 || ov.Narrative == "" {
+		t.Errorf("%+v %v", ov, err)
+	}
+	if _, err := a.Overview("everything", "highest", "isolates", 0); err == nil {
+		t.Error("bad scope must be refused")
+	}
+	if _, err := a.Compare(1, 2, "core"); err != nil {
 		t.Error(err)
 	}
-	if _, err := a.Organism(99); err == nil {
+	if _, err := a.Compare(1, 1, "core"); err == nil {
+		t.Error("same organism twice")
+	}
+	if _, err := a.Compare(1, 99, "core"); err == nil {
 		t.Error("unknown organism")
 	}
-	all, err := a.AllOrganisms()
-	if err != nil || len(all.Shards) != 2 {
-		t.Error(err)
+	csv, err := a.ExportOverviewCSV("core", "name", "name", 0)
+	if err != nil || csv.FileBase != "heatmap" || !strings.HasPrefix(csv.Text, "# ResistanceScope export:") {
+		t.Errorf("%+v %v", csv, err)
+	}
+	cc, err := a.ExportCompareCSV(1, 2, "all")
+	if err != nil || cc.FileBase != "compare-Fixture_bacterium_A-Fixture_bacterium_B" {
+		t.Errorf("%+v %v", cc, err)
+	}
+	if ab, err := a.About(); err != nil || len(ab.Skew) != 2 {
+		t.Errorf("%+v %v", ab, err)
 	}
 	hits, err := a.Search("bug a", 5, nil)
 	if err != nil || len(hits) == 0 || hits[0].ID != "1" || hits[0].Kind != "organism" {
@@ -252,10 +269,10 @@ func TestDispatchAndHTTP(t *testing.T) {
 		APIHandler(a).ServeHTTP(rec, req)
 		return rec
 	}
-	r := post("127.0.0.1:9", "", "/api/Organism", "[1]")
-	var shard core.Shard
-	if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &shard) != nil || shard.TaxonID != 1 {
-		t.Errorf("Organism over HTTP: %d %s", r.Code, r.Body.String())
+	r := post("127.0.0.1:9", "", "/api/Compare", `[1,2,"core"]`)
+	var cm core.CompareModel
+	if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &cm) != nil || cm.A.TaxonID != 1 || len(cm.Rows) == 0 {
+		t.Errorf("Compare over HTTP: %d %s", r.Code, r.Body.String())
 	}
 	if r := post("localhost:9", "http://localhost:9", "/api/Search", `["bug",3,[]]`); r.Code != 200 {
 		t.Error(r.Code, r.Body.String())
@@ -283,7 +300,7 @@ func TestDispatchAndHTTP(t *testing.T) {
 	if get.Code != http.StatusMethodNotAllowed {
 		t.Error("GET must be refused")
 	}
-	if _, err := Dispatch(a, "Organism", []json.RawMessage{json.RawMessage("99")}); err == nil {
+	if _, err := Dispatch(a, "Compare", []json.RawMessage{json.RawMessage("1"), json.RawMessage("1"), json.RawMessage(`"core"`)}); err == nil {
 		t.Error("errors from the API must come back")
 	}
 }

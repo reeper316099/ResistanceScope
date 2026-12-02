@@ -21,4 +21,5 @@ Goal: replace Electron + Node with Go, in phases, with a report per phase compar
 | 0 | Baseline + Wails skeleton | [phase-0.md](phase-0.md) |
 | 1 | Go core library (validation, stats, queries, search, CSV, store) | [phase-1.md](phase-1.md) |
 | 2 | Wails shell, security, Go/page API, headless browser tests | [phase-2.md](phase-2.md) |
-| 3+ | Views, features, tests, packaging, final comparison | pending |
+| 3 | Front-end framework, Overview and About views | [phase-3.md](phase-3.md) |
+| 4+ | Organism, Gene and Drug-class views, map and charts, packaging, CI, final comparison | pending |

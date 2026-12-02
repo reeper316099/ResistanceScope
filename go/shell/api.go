@@ -105,7 +105,7 @@ func NewApi(store *core.Store, dialogs Dialogs, version string, metrics bool) (*
 
 // Methods is the allowlist of callable API methods. A test checks it equals the set of exported methods,
 // so adding a method means consciously listing it here.
-var Methods = []string{"AppInfo", "Manifest", "Index", "Organism", "AllOrganisms", "Search", "SaveFile", "OpenExternal", "Mark"}
+var Methods = []string{"AppInfo", "Manifest", "Index", "Search", "Overview", "ExportOverviewCSV", "Compare", "ExportCompareCSV", "About", "SaveFile", "OpenExternal", "Mark"}
 
 // AppInfo returns the app name, version and platform.
 func (a *Api) AppInfo() AppInfo { return a.info }
@@ -116,32 +116,141 @@ func (a *Api) Manifest() (*core.Manifest, error) { return a.store.Manifest() }
 // Index returns the validated index.json.
 func (a *Api) Index() (*core.Index, error) { return a.store.Index() }
 
-// Organism returns one validated, cross-checked organism shard.
-func (a *Api) Organism(taxonID int) (*core.Shard, error) { return a.store.Organism(taxonID) }
-
-// AllShardsResult is every shard that loaded, plus the ones that did not.
-type AllShardsResult struct {
-	Shards   []*core.Shard `json:"shards"`
-	Failures []struct {
-		TaxonID int    `json:"taxonId"`
-		Message string `json:"message"`
-	} `json:"failures"`
+func parseScope(s string) (core.GeneScope, error) {
+	switch core.GeneScope(s) {
+	case core.ScopeCore, core.ScopeAll:
+		return core.GeneScope(s), nil
+	}
+	return "", fmt.Errorf(`scope must be "core" or "all"`)
 }
 
-// AllOrganisms loads every shard; bad shards are reported, not fatal.
-func (a *Api) AllOrganisms() (*AllShardsResult, error) {
+func (a *Api) meta() (core.CsvMeta, core.Thresholds, error) {
+	m, err := a.store.Manifest()
+	if err != nil {
+		return core.CsvMeta{}, core.Thresholds{}, err
+	}
+	return core.CsvMeta{DataVersion: m.DataVersion, BuiltAt: m.BuiltAt}, m.Thresholds, nil
+}
+
+// OverviewResult is the heatmap model plus any organism files that failed to load.
+type OverviewResult struct {
+	core.OverviewModel
+	Failures []string `json:"failures"`
+}
+
+func (a *Api) overview(scope, colSort, rowSort string, colLimit int) (*OverviewResult, core.CsvMeta, error) {
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, core.CsvMeta{}, err
+	}
+	meta, th, err := a.meta()
+	if err != nil {
+		return nil, meta, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, meta, err
+	}
+	all, err := a.store.AllOrganisms()
+	if err != nil {
+		return nil, meta, err
+	}
+	res := &OverviewResult{OverviewModel: core.BuildOverview(ix, all.Shards, th, sc, colSort, rowSort, colLimit), Failures: []string{}}
+	for _, f := range all.Failures {
+		res.Failures = append(res.Failures, f.Message)
+	}
+	return res, meta, nil
+}
+
+// Overview returns the organism x drug-class heatmap, arranged by the sort choices (colLimit 0 = all classes).
+func (a *Api) Overview(scope, colSort, rowSort string, colLimit int) (*OverviewResult, error) {
+	res, _, err := a.overview(scope, colSort, rowSort, colLimit)
+	return res, err
+}
+
+// CsvExport is CSV text plus a suggested file name base.
+type CsvExport struct {
+	FileBase string `json:"fileBase"`
+	Text     string `json:"text"`
+}
+
+// ExportOverviewCSV returns the heatmap, as arranged on screen, as CSV text.
+func (a *Api) ExportOverviewCSV(scope, colSort, rowSort string, colLimit int) (*CsvExport, error) {
+	res, meta, err := a.overview(scope, colSort, rowSort, colLimit)
+	if err != nil {
+		return nil, err
+	}
+	return &CsvExport{"heatmap", core.OverviewCSV(res.Matrix, meta)}, nil
+}
+
+func (a *Api) compare(aID, bID int, scope string) (*core.CompareModel, core.CsvMeta, error) {
+	sc, err := parseScope(scope)
+	if err != nil {
+		return nil, core.CsvMeta{}, err
+	}
+	if aID == bID {
+		return nil, core.CsvMeta{}, errors.New("pick two different organisms")
+	}
+	meta, th, err := a.meta()
+	if err != nil {
+		return nil, meta, err
+	}
+	ix, err := a.store.Index()
+	if err != nil {
+		return nil, meta, err
+	}
+	sa, err := a.store.Organism(aID)
+	if err != nil {
+		return nil, meta, err
+	}
+	sb, err := a.store.Organism(bID)
+	if err != nil {
+		return nil, meta, err
+	}
+	m := core.BuildCompare(ix, sa, sb, th, sc, 30)
+	return &m, meta, nil
+}
+
+// Compare puts two organisms side by side over their 30 most common genes.
+func (a *Api) Compare(aID, bID int, scope string) (*core.CompareModel, error) {
+	m, _, err := a.compare(aID, bID, scope)
+	return m, err
+}
+
+// ExportCompareCSV returns the comparison table as CSV text.
+func (a *Api) ExportCompareCSV(aID, bID int, scope string) (*CsvExport, error) {
+	m, meta, err := a.compare(aID, bID, scope)
+	if err != nil {
+		return nil, err
+	}
+	return &CsvExport{"compare-" + fileSafe(m.A.Name) + "-" + fileSafe(m.B.Name), core.CompareCSV(*m, meta)}, nil
+}
+
+var fileSafeRe = regexp.MustCompile(`[^\w.()-]+`)
+
+func fileSafe(s string) string {
+	s = strings.Trim(fileSafeRe.ReplaceAllString(s, "_"), "_")
+	if len(s) > 60 {
+		s = s[:60]
+	}
+	if s == "" {
+		return "export"
+	}
+	return s
+}
+
+// AboutModel holds the numbers computed from the shipped data for the About page.
+type AboutModel struct {
+	Skew []string `json:"skew"`
+}
+
+// About computes the sampling-bias examples shown on the About page.
+func (a *Api) About() (*AboutModel, error) {
 	all, err := a.store.AllOrganisms()
 	if err != nil {
 		return nil, err
 	}
-	res := &AllShardsResult{Shards: all.Shards}
-	for _, f := range all.Failures {
-		res.Failures = append(res.Failures, struct {
-			TaxonID int    `json:"taxonId"`
-			Message string `json:"message"`
-		}{f.TaxonID, f.Message})
-	}
-	return res, nil
+	return &AboutModel{Skew: core.SkewSentences(all.Shards, 4)}, nil
 }
 
 // Search finds organisms, genes and drug classes. kinds may be empty (all kinds).
