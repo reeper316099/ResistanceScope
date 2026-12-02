@@ -45,7 +45,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - name: Install NSIS (Windows installer builder)
         if: runner.os == 'Windows'
-        run: choco install nsis -y --no-progress
+        shell: bash
+        run: |
+          choco install nsis -y --no-progress
+          # choco does not refresh PATH for the steps that follow, so add NSIS by hand.
+          echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
       - shell: bash
         run: ./scripts/sync-data.sh && ./scripts/set-version.sh "${{ steps.v.outputs.version }}"

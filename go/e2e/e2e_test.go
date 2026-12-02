@@ -79,11 +79,13 @@ func start(t *testing.T, data fs.FS, init string) *env {
 	e.url = srv.URL
 
 	alloc, cancelAlloc := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.Flag("headless", true), chromedp.Flag("disable-gpu", true), chromedp.Flag("mute-audio", true))...)
+		chromedp.Flag("headless", true), chromedp.Flag("disable-gpu", true), chromedp.Flag("mute-audio", true),
+		// The first Chrome start on a cold CI runner can take well over 20 seconds.
+		chromedp.WSURLReadTimeout(90*time.Second))...)
 	t.Cleanup(cancelAlloc)
 	ctx, cancel := chromedp.NewContext(alloc, chromedp.WithErrorf(func(string, ...any) {}))
 	t.Cleanup(cancel)
-	ctx, cancelTimeout := context.WithTimeout(ctx, 25*time.Second)
+	ctx, cancelTimeout := context.WithTimeout(ctx, 120*time.Second)
 	t.Cleanup(cancelTimeout)
 	e.ctx = ctx
 
