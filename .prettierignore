@@ -7,3 +7,5 @@ coverage
 docs/screenshots
 *.md
 release
+go
+docs/go-port
